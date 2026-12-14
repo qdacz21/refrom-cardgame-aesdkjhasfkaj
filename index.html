@@ -15,7 +15,7 @@
       --gold: #E5B84B;
       --gold-bright: #FDE047;
       --bg-dark: #160A0D;
-      --parchment: #FBF5E6;
+      --parchment: #F5F1E8;
       --ink: #2B1810;
     }
 
@@ -192,6 +192,21 @@
         radial-gradient(circle at 50% 85%, rgba(56, 189, 248, 0.14), transparent 60%),
         linear-gradient(180deg, #111827 0%, #1F122B 65%, #1E293B 65%, #0F172A 100%);
     }
+
+    /* 開始封面立體像素陰影與背景 */
+    .title-pixel-shadow {
+      text-shadow:
+        3px 3px 0 #450D0D,
+        5px 5px 0 #0D0406;
+    }
+    .title-screen-bg {
+      background-color: #160A0D;
+      background-image:
+        radial-gradient(circle at 50% 28%, rgba(122, 28, 28, 0.55), transparent 62%),
+        linear-gradient(rgba(229, 184, 75, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(229, 184, 75, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 16px 16px, 16px 16px;
+    }
   </style>
 </head>
 <body class="flex flex-col min-h-screen">
@@ -320,7 +335,7 @@
       </div>
 
       <!-- 復古像素對話框：公民科知識點懸停/長按提示（浮動置中於對決舞台上方空隙，不遮擋血條亦不造成版面跳動） -->
-      <div id="knowledge-box" class="hidden absolute top-12 sm:top-14 left-1/2 -translate-x-1/2 w-[90%] max-w-md pixel-box-parchment px-3.5 py-2 text-xs sm:text-sm z-30 shadow-xl">
+      <div id="knowledge-box" class="hidden absolute top-12 sm:top-14 left-1/2 -translate-x-1/2 w-[90%] max-w-[330px] lg:max-w-md pixel-box-parchment px-3.5 py-2 text-xs sm:text-sm z-30 shadow-xl">
         <div class="flex items-start justify-between gap-2">
           <div>
             <span id="kp-tag" class="inline-block bg-[#7A1C1C] text-[#FDE047] px-1.5 py-0.5 text-[11px] mr-1.5">📚 公民科知識點</span>
@@ -368,6 +383,78 @@
       </div>
     </section>
   </main>
+
+  <!-- 全螢幕復古像素風開始封面（Title Screen） -->
+  <section id="title-screen" class="fixed inset-0 z-40 title-screen-bg flex items-center justify-center p-3 sm:p-5 overflow-y-auto pixel-scroll transition-opacity duration-300">
+    <div class="pixel-box-crimson w-full max-w-5xl p-4 sm:p-6 md:p-7 flex flex-col items-center gap-4 sm:gap-5 my-auto">
+      <!-- 1. 標題與副標題區 -->
+      <div class="text-center flex flex-col items-center">
+        <span class="inline-block bg-[#7A1C1C] border-2 border-[#E5B84B] px-3 py-1 text-[11px] sm:text-xs text-[#FDE047] tracking-wide mb-2.5 shadow-[0_3px_0_#240808]">
+          香港高中公民與社會發展科・課堂互動學習遊戲
+        </span>
+        <h1 class="text-2xl sm:text-4xl md:text-[42px] font-bold text-[#E5B84B] title-pixel-shadow tracking-wider leading-tight">
+          《改革開放之路：時代抉擇》
+        </h1>
+        <p class="mt-1.5 text-sm sm:text-base text-[#F5F1E8] tracking-widest">
+          1978–新時代・方向、策略與結果
+        </p>
+
+        <!-- 玩家領航員像素精靈展示 -->
+        <div class="mt-3 flex flex-col items-center">
+          <div class="bg-[#1A0B0E]/90 border-2 border-[#E5B84B] px-5 pt-2.5 pb-1.5 shadow-[inset_0_0_0_2px_#7A1C1C]">
+            <div class="anim-idle flex justify-center">
+              <canvas id="title-player-canvas" class="w-[84px] h-[84px] sm:w-[96px] sm:h-[96px]"></canvas>
+            </div>
+          </div>
+          <span class="mt-1.5 bg-[#F5F1E8] text-[#7A1C1C] border-2 border-[#7A1C1C] px-2.5 py-0.5 text-[11px] font-bold">
+            🚩 改革先鋒領航員
+          </span>
+        </div>
+      </div>
+
+      <!-- 2. 精簡三欄式「玩法與學習指南」面板 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 w-full text-xs sm:text-[13px] leading-relaxed">
+        <div class="pixel-box-parchment p-3 sm:p-3.5 flex flex-col">
+          <h2 class="text-sm sm:text-base font-bold text-[#7A1C1C] border-b-2 border-[#7A1C1C]/30 pb-1 mb-2">
+            🎯【核心目標】
+          </h2>
+          <p>
+            運用<b>「發展（攻擊）」</b>與<b>「穩定（護盾）」</b>政策卡牌，推進 1978 年至新時代的 <b>10 個歷史節點</b>，克服「大鍋飯思維」、「亞洲金融風暴」與「中等收入陷阱」等時代挑戰。
+          </p>
+        </div>
+
+        <div class="pixel-box-parchment p-3 sm:p-3.5 flex flex-col">
+          <h2 class="text-sm sm:text-base font-bold text-[#7A1C1C] border-b-2 border-[#7A1C1C]/30 pb-1 mb-2">
+            ⚙️【流派與屬性】
+          </h2>
+          <ul class="space-y-1">
+            <li>• <b>行動力 (3/回合)</b>：每回合出牌上限，合理分配資源。</li>
+            <li>• <b>創新</b>：永久提升所有「發展」牌的傷害輸出。</li>
+            <li>• <b>開放度</b>：透過「設立經濟特區」等牌疊加，觸發強大對外開放連鎖。</li>
+          </ul>
+        </div>
+
+        <div class="pixel-box-parchment p-3 sm:p-3.5 flex flex-col">
+          <h2 class="text-sm sm:text-base font-bold text-[#7A1C1C] border-b-2 border-[#7A1C1C]/30 pb-1 mb-2">
+            📚【課堂學習貼士】
+          </h2>
+          <p>
+            滑鼠停留在任何政策卡牌上（或平板長按），即可查看對應的<b>公民科核心知識點</b>；通關或結束後將自動生成專屬<b>「學習總結報告」</b>，方便課堂匯報。
+          </p>
+        </div>
+      </div>
+
+      <!-- 3. 底部操作按鈕區 -->
+      <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-1">
+        <button id="start-game-btn" onclick="startRunFromIntro()" class="pixel-btn pixel-btn-gold px-7 sm:px-9 py-3 text-base sm:text-lg font-bold tracking-wider">
+          ▶ 開始改革征程
+        </button>
+        <button id="open-codex-btn" onclick="openPolicyCodexModal()" class="pixel-btn px-5 py-3 text-sm sm:text-base font-bold">
+          📜 查看政策圖鑑
+        </button>
+      </div>
+    </div>
+  </section>
 
   <!-- 通用復古像素彈窗 Overlay -->
   <div id="modal-overlay" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-3 sm:p-5 z-50 overflow-y-auto">
@@ -2228,28 +2315,33 @@
     }
 
     function showStartScreen() {
-      openModal(`
-        <div class="text-center space-y-4">
-          <div class="inline-block bg-[#7A1C1C] border-2 border-[#E5B84B] px-3 py-1 text-xs text-[#FDE047]">
-            香港高中公民與社會發展科・互動溫習遊戲
-          </div>
-          <h1 class="text-2xl sm:text-3xl font-bold text-[#FDE047] tracking-wider">
-            🚩 改革開放之路：1978–新時代
-          </h1>
-          <div class="pixel-box-parchment p-4 text-left text-xs sm:text-sm leading-relaxed">
-            <p class="mb-2">你將化身<b>「改革先鋒領航員」</b>，從 1978 年十一屆三中全會起步，經歷小崗村契約、經濟特區、南方談話、加入 WTO 等歷史節點，運用<b>「發展、穩定、創新、開放度」</b>四大策略，突破重重瓶頸！</p>
-            <p class="text-[#7A1C1C] font-bold">💡 小貼士：懸停或長按每張政策卡，都能即時查看對應的「公民科知識點」！</p>
-          </div>
-          <button onclick="startRunFromIntro()" class="pixel-btn pixel-btn-gold px-8 py-3 text-base sm:text-lg font-bold">
-            ▶ 開始改革征程（第 1 層）
-          </button>
-        </div>
-      `);
+      closeModal();
+      const screen = document.getElementById('title-screen');
+      screen.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+      screen.classList.add('opacity-100');
+      const startBtn = document.getElementById('start-game-btn');
+      if (startBtn) startBtn.disabled = false;
+      const titleCanvas = document.getElementById('title-player-canvas');
+      if (titleCanvas) {
+        drawPixelArt(titleCanvas, SPRITES.player.matrix, SPRITES.player.palette, 8);
+      }
     }
 
     function startRunFromIntro() {
-      closeModal();
-      enterCurrentNode();
+      const screen = document.getElementById('title-screen');
+      const startBtn = document.getElementById('start-game-btn');
+      if (startBtn) startBtn.disabled = true;
+      screen.classList.remove('opacity-100');
+      screen.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        screen.classList.add('hidden');
+        enterCurrentNode();
+      }, 280);
+    }
+
+    function openPolicyCodexModal() {
+      const policyCards = POLICY_POOL_IDS.map(cid => createCardInstance(cid));
+      renderCardsListModal(`📜 改革開放核心政策圖鑑（共 ${policyCards.length} 張）`, policyCards);
     }
 
     function confirmRestart() {
