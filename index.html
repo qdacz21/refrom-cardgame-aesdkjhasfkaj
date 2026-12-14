@@ -1,0 +1,2379 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>改革開放之路：1978–新時代｜像素卡牌肉鴿</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --crimson: #7A1C1C;
+      --crimson-dark: #450D0D;
+      --gold: #E5B84B;
+      --gold-bright: #FDE047;
+      --bg-dark: #160A0D;
+      --parchment: #FBF5E6;
+      --ink: #2B1810;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'DotGothic16', 'PingFang HK', 'Microsoft JhengHei', monospace;
+      background-color: var(--bg-dark);
+      background-image:
+        linear-gradient(rgba(229, 184, 75, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(229, 184, 75, 0.04) 1px, transparent 1px);
+      background-size: 16px 16px;
+      color: #F8FAFC;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* 階梯狀像素雙層邊框 */
+    .pixel-box {
+      border: 3px solid var(--gold);
+      box-shadow:
+        0 0 0 3px var(--bg-dark),
+        0 0 0 6px var(--crimson),
+        inset 0 0 0 3px rgba(0, 0, 0, 0.45);
+    }
+
+    .pixel-box-crimson {
+      background: linear-gradient(180deg, #5C1414 0%, #380B0B 100%);
+      border: 3px solid var(--gold);
+      box-shadow:
+        0 0 0 3px #140709,
+        0 0 0 6px #9B2C2C,
+        inset 0 0 0 2px rgba(229, 184, 75, 0.25);
+    }
+
+    .pixel-box-parchment {
+      background: var(--parchment);
+      color: var(--ink);
+      border: 3px solid #7A1C1C;
+      box-shadow:
+        0 0 0 3px var(--gold),
+        0 0 0 6px #140709,
+        inset 0 0 0 3px #E8DCC0;
+    }
+
+    .pixel-btn {
+      position: relative;
+      border: 2px solid var(--gold);
+      background: linear-gradient(180deg, #9B2C2C 0%, #631313 100%);
+      color: #FFFBEB;
+      box-shadow:
+        0 4px 0 #2D0808,
+        inset 0 2px 0 rgba(255, 255, 255, 0.2);
+      transition: transform 0.08s, filter 0.1s;
+      cursor: pointer;
+    }
+    .pixel-btn:hover:not(:disabled) {
+      filter: brightness(1.15);
+      transform: translateY(-1px);
+    }
+    .pixel-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #2D0808;
+    }
+    .pixel-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+
+    .pixel-btn-gold {
+      border: 2px solid #FFFBEB;
+      background: linear-gradient(180deg, #E5B84B 0%, #B7791F 100%);
+      color: #1F0E07;
+      box-shadow:
+        0 4px 0 #5C3A08,
+        inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    /* 像素角色動畫 */
+    @keyframes floatIdle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes lungeRight {
+      0% { transform: translateX(0); }
+      35% { transform: translateX(42px) scale(1.06); }
+      100% { transform: translateX(0); }
+    }
+    @keyframes lungeLeft {
+      0% { transform: translateX(0); }
+      35% { transform: translateX(-42px) scale(1.06); }
+      100% { transform: translateX(0); }
+    }
+    @keyframes hitFlash {
+      0%, 100% { filter: none; transform: translateX(0); }
+      20% { filter: brightness(2.2) sepia(1) hue-rotate(-50deg) saturate(6); transform: translateX(-8px); }
+      50% { filter: brightness(1.8) sepia(1) hue-rotate(-50deg) saturate(5); transform: translateX(8px); }
+      80% { filter: brightness(1.3); transform: translateX(-4px); }
+    }
+    @keyframes popFloat {
+      0% { opacity: 1; transform: translateY(0) scale(0.9); }
+      25% { opacity: 1; transform: translateY(-16px) scale(1.15); }
+      100% { opacity: 0; transform: translateY(-48px) scale(0.95); }
+    }
+
+    .anim-idle { animation: floatIdle 2.2s steps(4, end) infinite; }
+    .anim-lunge-right { animation: lungeRight 0.38s steps(6, end); }
+    .anim-lunge-left { animation: lungeLeft 0.38s steps(6, end); }
+    .anim-hit { animation: hitFlash 0.38s steps(4, end); }
+    .dmg-popup {
+      position: absolute;
+      pointer-events: none;
+      white-space: nowrap;
+      font-size: 1.35rem;
+      font-weight: bold;
+      text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;
+      animation: popFloat 0.95s ease-out forwards;
+      z-index: 40;
+    }
+
+    /* 像素卡牌樣式 */
+    .game-card {
+      width: 146px;
+      min-width: 140px;
+      height: 188px;
+      background: #231418;
+      border: 3px solid var(--gold);
+      box-shadow: 0 4px 0 #0D0507, inset 0 0 0 2px #4A2525;
+      transition: transform 0.14s steps(4, end), box-shadow 0.14s;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .game-card:hover:not(.card-disabled) {
+      transform: translateY(-14px) scale(1.04);
+      box-shadow: 0 14px 0 #0D0507, 0 0 14px rgba(229, 184, 75, 0.55);
+      z-index: 20;
+    }
+    .game-card.card-disabled {
+      opacity: 0.58;
+      cursor: not-allowed;
+    }
+    .game-card.card-upgraded {
+      border-color: #4ADE80;
+    }
+
+    /* 捲軸美化 */
+    .pixel-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .pixel-scroll::-webkit-scrollbar-track { background: #1A0A0D; }
+    .pixel-scroll::-webkit-scrollbar-thumb { background: #7A1C1C; border: 1px solid #E5B84B; }
+
+    /* 舞台像素背景 */
+    .stage-act1 {
+      background:
+        radial-gradient(circle at 50% 85%, rgba(229, 184, 75, 0.14), transparent 60%),
+        linear-gradient(180deg, #1E1118 0%, #2D1218 65%, #3B2014 65%, #24130C 100%);
+    }
+    .stage-act2 {
+      background:
+        radial-gradient(circle at 50% 85%, rgba(56, 189, 248, 0.14), transparent 60%),
+        linear-gradient(180deg, #111827 0%, #1F122B 65%, #1E293B 65%, #0F172A 100%);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- 頂部狀態與歷史時間軸 -->
+  <header class="w-full bg-[#240B10] border-b-4 border-[#E5B84B] px-3 py-2 shadow-lg z-30">
+    <div class="max-w-7xl mx-auto flex flex-col gap-2">
+      <!-- 第一列：玩家血量、遺物列、功能鍵 -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="flex items-center gap-2 bg-[#3A1117] border-2 border-[#E5B84B] px-2.5 py-1">
+            <span class="text-[#E5B84B] text-sm font-bold">🚩 國力</span>
+            <div class="w-28 sm:w-36 h-4 bg-[#120608] border border-[#7A1C1C] relative overflow-hidden">
+              <div id="top-hp-bar" class="h-full bg-gradient-to-r from-[#DC2626] to-[#EF4444] transition-all duration-300" style="width:100%"></div>
+              <span id="top-hp-text" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-white drop-shadow">80 / 80</span>
+            </div>
+          </div>
+
+          <div id="top-perm-innov" class="hidden items-center gap-1 bg-[#1E293B] border-2 border-[#38BDF8] px-2 py-1 text-xs text-[#7DD3FC]">
+            <span>💡 基礎創新</span>
+            <span id="top-perm-innov-val" class="font-bold">+0</span>
+          </div>
+
+          <!-- 遺物徽章列 -->
+          <div class="flex items-center gap-1.5" id="relic-bar">
+            <span class="text-xs text-[#E5B84B]/70">遺物：</span>
+            <span id="relic-empty" class="text-xs text-stone-400">暫無</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openDeckModal()" class="pixel-btn px-2.5 py-1 text-xs sm:text-sm">
+            📜 查看牌組 (<span id="deck-count">10</span>)
+          </button>
+          <button onclick="openGuideModal()" class="pixel-btn px-2.5 py-1 text-xs sm:text-sm">
+            📖 機制說明
+          </button>
+          <button onclick="confirmRestart()" class="pixel-btn px-2.5 py-1 text-xs sm:text-sm bg-stone-800">
+            🔄 重開
+          </button>
+        </div>
+      </div>
+
+      <!-- 第二列：10 節點歷史時間軸 -->
+      <div class="flex items-center gap-2 overflow-x-auto pixel-scroll pb-1">
+        <div id="act-badge" class="shrink-0 bg-[#7A1C1C] border-2 border-[#E5B84B] px-2 py-0.5 text-xs text-[#FDE047]">
+          第一層｜1978–1992 破冰與起步
+        </div>
+        <div id="timeline-nodes" class="flex items-center gap-1 flex-1 min-w-[540px]"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主遊戲舞台 -->
+  <main class="flex-1 flex flex-col max-w-7xl w-full mx-auto p-2 sm:p-3 gap-2 relative">
+
+    <!-- 中央對決舞台 -->
+    <section id="battle-stage" class="pixel-box stage-act1 relative rounded-none flex-1 min-h-[235px] sm:min-h-[265px] flex flex-col justify-between p-3 sm:p-4 overflow-hidden">
+      <!-- 舞台頂部資訊列：回合數 + 戰鬥快報 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 z-10">
+        <div class="bg-[#160A0D]/85 border-2 border-[#E5B84B] px-3 py-1 text-xs sm:text-sm text-[#FDE047]">
+          <span id="stage-node-title">第 1 站：普通戰</span>
+          <span class="mx-2 text-[#E5B84B]/50">|</span>
+          <span id="turn-counter">第 1 回合</span>
+        </div>
+        <div id="battle-log" class="bg-[#160A0D]/85 border border-[#7A1C1C] px-3 py-1 text-xs text-amber-100 max-w-xl truncate">
+          戰鬥開始！運用「發展」與「穩定」突破重重考驗。
+        </div>
+      </div>
+
+      <!-- 雙雄像素對決區 -->
+      <div class="flex items-end justify-between gap-4 my-auto px-2 sm:px-10 pt-6 pb-2 relative z-10">
+        <!-- 左側：玩家 -->
+        <div class="flex flex-col items-center relative" id="player-side">
+          <!-- 玩家頭頂狀態欄 -->
+          <div class="flex flex-wrap justify-center gap-1.5 mb-2 min-h-[26px]">
+            <span id="stat-shield" class="hidden bg-blue-900/90 border border-blue-400 px-2 py-0.5 text-xs text-blue-100">🛡️ 穩定 <b id="val-shield">0</b></span>
+            <span id="stat-innov" class="hidden bg-amber-900/90 border border-amber-400 px-2 py-0.5 text-xs text-amber-100">💡 創新 <b id="val-innov">0</b></span>
+            <span id="stat-open" class="hidden bg-emerald-900/90 border border-emerald-400 px-2 py-0.5 text-xs text-emerald-100">🌐 開放度 <b id="val-open">0</b></span>
+            <span id="stat-debuffs" class="hidden bg-purple-950/95 border border-purple-400 px-2 py-0.5 text-xs text-purple-200"></span>
+          </div>
+
+          <div id="player-sprite-wrap" class="relative anim-idle">
+            <canvas id="player-canvas" class="w-[108px] h-[108px] sm:w-[132px] sm:h-[132px]"></canvas>
+          </div>
+          <div class="mt-1 bg-[#160A0D]/90 border border-[#E5B84B] px-2.5 py-0.5 text-xs sm:text-sm text-[#FDE047]">
+            改革先鋒領航員
+          </div>
+        </div>
+
+        <!-- 中央 VS / 回合提示 -->
+        <div class="hidden md:flex flex-col items-center justify-center opacity-80 pb-10">
+          <div class="text-2xl text-[#E5B84B] tracking-widest">⚔️</div>
+          <div id="era-subtitle" class="text-xs text-amber-200/75 mt-1">實事求是・砥礪前行</div>
+        </div>
+
+        <!-- 右側：怪物 -->
+        <div class="flex flex-col items-center relative" id="enemy-side">
+          <!-- 敵人下回合行動意圖 -->
+          <div id="enemy-intent-box" class="mb-2 bg-[#1B0B10]/95 border-2 border-[#F87171] px-2.5 py-1 text-xs sm:text-sm text-white shadow-md flex items-center gap-1.5 max-w-[290px] leading-snug text-center">
+            <span id="enemy-intent-icon">⚔️</span>
+            <span id="enemy-intent-text">準備攻擊 7</span>
+          </div>
+
+          <div id="enemy-sprite-wrap" class="relative anim-idle">
+            <canvas id="enemy-canvas" class="w-[116px] h-[116px] sm:w-[144px] sm:h-[144px]"></canvas>
+          </div>
+
+          <!-- 敵人血條與狀態 -->
+          <div class="mt-1.5 w-40 sm:w-48">
+            <div class="flex items-center justify-between text-xs mb-0.5">
+              <span id="enemy-name" class="text-amber-200 font-bold truncate">大鍋飯思維</span>
+              <span id="enemy-tag" class="bg-[#7A1C1C] border border-[#E5B84B] px-1 text-[10px] text-[#FDE047]">普通</span>
+            </div>
+            <div class="w-full h-4 bg-[#120608] border-2 border-[#E5B84B] relative overflow-hidden">
+              <div id="enemy-hp-bar" class="h-full bg-gradient-to-r from-[#B91C1C] to-[#F87171] transition-all duration-300" style="width:100%"></div>
+              <span id="enemy-hp-text" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-white drop-shadow">38 / 38</span>
+            </div>
+            <div class="flex justify-center gap-1.5 mt-1 min-h-[20px]">
+              <span id="enemy-shield-badge" class="hidden bg-blue-900/90 border border-blue-400 px-1.5 py-0.5 text-[11px] text-blue-100">🛡️ <b id="enemy-shield-val">0</b></span>
+              <span id="enemy-atk-badge" class="hidden bg-red-900/90 border border-red-400 px-1.5 py-0.5 text-[11px] text-red-100">🔥 攻擊+<b id="enemy-atk-val">0</b></span>
+              <span id="enemy-weak-badge" class="hidden bg-emerald-900/90 border border-emerald-400 px-1.5 py-0.5 text-[11px] text-emerald-100">📉 攻-30%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 復古像素對話框：公民科知識點懸停/長按提示（浮動置中於對決舞台上方空隙，不遮擋血條亦不造成版面跳動） -->
+      <div id="knowledge-box" class="hidden absolute top-12 sm:top-14 left-1/2 -translate-x-1/2 w-[90%] max-w-md pixel-box-parchment px-3.5 py-2 text-xs sm:text-sm z-30 shadow-xl">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span id="kp-tag" class="inline-block bg-[#7A1C1C] text-[#FDE047] px-1.5 py-0.5 text-[11px] mr-1.5">📚 公民科知識點</span>
+            <strong id="kp-card-title" class="text-[#7A1C1C]"></strong>
+          </div>
+          <button onclick="hideKnowledge()" class="sm:hidden text-xs px-1.5 py-0.5 border border-[#7A1C1C] text-[#7A1C1C]">✕</button>
+        </div>
+        <p id="kp-card-text" class="mt-1 leading-relaxed"></p>
+      </div>
+    </section>
+
+    <!-- 底部手牌與行動力操控區 -->
+    <section class="pixel-box-crimson p-2.5 sm:p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3 z-20">
+      <!-- 左側牌堆資訊 -->
+      <div class="flex lg:flex-col justify-between lg:justify-center gap-2 shrink-0 text-xs">
+        <button onclick="openPileModal('draw')" class="bg-[#1B0B10] border-2 border-[#E5B84B] px-2.5 py-1.5 hover:bg-[#321219] text-left">
+          📥 抽牌堆：<b id="draw-count" class="text-[#FDE047]">0</b>
+        </button>
+        <button onclick="openPileModal('discard')" class="bg-[#1B0B10] border-2 border-stone-500 px-2.5 py-1.5 hover:bg-[#321219] text-left">
+          📤 棄牌堆：<b id="discard-count" class="text-amber-200">0</b>
+        </button>
+        <div class="bg-[#1B0B10] border border-stone-700 px-2.5 py-1 text-stone-400">
+          🔥 消耗：<b id="exhaust-count">0</b>
+        </div>
+      </div>
+
+      <!-- 中間手牌橫向區 -->
+      <div id="hand-container" class="flex-1 flex items-center gap-2.5 overflow-x-auto pixel-scroll py-2 px-1 min-h-[204px]">
+        <!-- JS 動態渲染卡牌 -->
+      </div>
+
+      <!-- 右側行動力結晶與結束回合按鈕 -->
+      <div class="flex lg:flex-col items-center justify-between lg:justify-center gap-3 shrink-0 lg:w-40 border-t-2 lg:border-t-0 lg:border-l-2 border-[#E5B84B]/40 pt-2 lg:pt-0 lg:pl-3">
+        <div class="flex flex-col items-center">
+          <div class="w-16 h-16 bg-gradient-to-br from-[#FDE047] via-[#E5B84B] to-[#92400E] border-4 border-white shadow-[0_0_12px_rgba(229,184,75,0.65)] flex flex-col items-center justify-center">
+            <span class="text-[10px] text-[#3B1706] font-bold">行動力</span>
+            <span id="energy-text" class="text-xl font-bold text-[#1F0A03]">3/3</span>
+          </div>
+          <span class="text-[11px] text-amber-200/80 mt-1">點擊出牌｜懸停/長按看知識</span>
+        </div>
+
+        <button id="end-turn-btn" onclick="endPlayerTurn()" class="pixel-btn pixel-btn-gold w-full sm:w-auto lg:w-full px-4 py-2.5 text-sm sm:text-base font-bold tracking-wider">
+          結束回合 ⏭️
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 通用復古像素彈窗 Overlay -->
+  <div id="modal-overlay" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-3 sm:p-5 z-50 overflow-y-auto">
+    <div id="modal-box" class="pixel-box-crimson w-full max-w-3xl max-h-[92vh] overflow-y-auto pixel-scroll p-4 sm:p-6 relative">
+      <!-- 動態內容 -->
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 超輕量像素精靈圖渲染器 (~15行)
+    // =========================================================================
+    function drawPixelArt(canvas, matrix, palette, scale = 8) {
+      const rows = matrix.length, cols = matrix[0].length;
+      canvas.width = cols * scale;
+      canvas.height = rows * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const ch = matrix[y][x];
+          if (ch !== '.' && palette[ch]) {
+            ctx.fillStyle = palette[ch];
+            ctx.fillRect(x * scale, y * scale, scale, scale);
+          }
+        }
+      }
+    }
+
+    // 12x12 像素矩陣與調色盤定義
+    const SPRITES = {
+      player: {
+        matrix: [
+          "..HHHH...FFF",
+          ".HHHHHH..FFF",
+          ".HSSESH..PFF",
+          "..SSSSS..P..",
+          "..NNNNN..P..",
+          ".NNWWNNP.P..",
+          ".BBNNNNPPP..",
+          ".BWWNNN..P..",
+          "..NNNNN..P..",
+          "..NN.NN..P..",
+          "..NN.NN.....",
+          "..KK.KK....."
+        ],
+        palette: {
+          H: "#1E1B18", S: "#FDBA74", E: "#111827", N: "#1E3A5F",
+          W: "#F8FAFC", B: "#38BDF8", F: "#DC2626", P: "#E5B84B", K: "#0F172A"
+        }
+      },
+      iron_pot: {
+        matrix: [
+          "..S....S....",
+          "...S..S.....",
+          "..GGGGGGGG..",
+          ".GDDDDDDDDG.",
+          "GGGGGGGGGGGG",
+          "GGGEGGGGGEGG",
+          "GGGGGGGGGGGG",
+          "HGGGRRRRGGGH",
+          ".GGDRGGDRGG.",
+          ".GDDDDDDDDG.",
+          "..GGGGGGGG..",
+          "...GG..GG..."
+        ],
+        palette: {
+          S: "#D1D5DB", G: "#6B7280", D: "#374151", E: "#FBBF24",
+          H: "#9CA3AF", R: "#B45309"
+        }
+      },
+      dual_scale: {
+        matrix: [
+          "....YYYY....",
+          ".......Y....",
+          ".....YY.....",
+          ".....G......",
+          ".GGGGGGGGG..",
+          ".G...G...G..",
+          "RRR..G..BBB.",
+          "RWR..G..BWB.",
+          "RRR..G..BBB.",
+          ".R...G...B..",
+          "....GGG.....",
+          "...GGGGG...."
+        ],
+        palette: {
+          Y: "#FDE047", G: "#E5B84B", R: "#EF4444", B: "#3B82F6", W: "#FFFFFF"
+        }
+      },
+      debate_statue: {
+        matrix: [
+          ".WWWW..KKKK.",
+          "WGGGGWWKKKKK",
+          "WGRGGWWKKRKK",
+          "WGGGGWWKKKKK",
+          "WGMMGWWKKAAK",
+          ".WWWW..KKKK.",
+          "..WWGGGGKK..",
+          "..GGGGGGGG..",
+          ".GGWWGGKKGG.",
+          ".GGGGGGGGGG.",
+          "GGGGGGGGGGGG",
+          "DDDDDDDDDDDD"
+        ],
+        palette: {
+          W: "#F3F4F6", K: "#1F2937", G: "#9CA3AF", D: "#4B5563",
+          R: "#EF4444", M: "#111827", A: "#E5E7EB"
+        }
+      },
+      soe_burden: {
+        matrix: [
+          "..GG..GG....",
+          ".GGGGGGGG...",
+          "GGGGDDGGGG..",
+          "GGDGGGGDGG.R",
+          "GGDGEGEDGGRR",
+          "GGGGDDGGGGRW",
+          ".GGGGGGGG.RR",
+          "..GG..GG..C.",
+          ".CCC..CC.CC.",
+          "CC..GG..CC..",
+          "...DDDD.....",
+          "..CC..CC...."
+        ],
+        palette: {
+          G: "#94A3B8", D: "#475569", E: "#F87171", R: "#DC2626",
+          W: "#FEF2F2", C: "#64748B"
+        }
+      },
+      asian_crisis: {
+        matrix: [
+          "..PPPPPPPP..",
+          ".PPVVVVVVPP.",
+          "PPVKVVVVKYPP",
+          "PVVEVVVEKVYP",
+          "PPVVKKKVVPP.",
+          "..PPVVVPP...",
+          ".Y.PPKPP..Y.",
+          "YY..PVP..YY.",
+          ".Y...P...Y..",
+          "....PVP.....",
+          "...PPPPP....",
+          "..PP...PP..."
+        ],
+        palette: {
+          P: "#4C1D95", V: "#8B5CF6", K: "#0F0718", E: "#F43F5E", Y: "#FDE047"
+        }
+      },
+      income_trap: {
+        matrix: [
+          "DDDDDDDDDDDD",
+          "DSDDSSDDSSDD",
+          "DSSCCCCCCSSD",
+          "DSCGGGGGGCSD",
+          "DSCGSSSSGCSD",
+          "DSRGGGGGGCSD",
+          "DSRGGRRGGCSD",
+          "DSSCCCCCCSSD",
+          "DDDDSSSSDDDD",
+          "DSDDSSDDSSDD",
+          "DSDDSSDDSSDD",
+          "DDDDDDDDDDDD"
+        ],
+        palette: {
+          D: "#1E293B", S: "#64748B", C: "#94A3B8", G: "#E5B84B", R: "#EF4444"
+        }
+      },
+      // 遺物 8x8 像素圖標
+      relic_xiaogang: {
+        matrix: [
+          ".PPPPPP.",
+          "PWWWWWWP",
+          "PWWRRWWP",
+          "PWRRRRWP",
+          "PWRRRRWP",
+          "PWWRRWWP",
+          "PWWWWWWP",
+          ".PPPPPP."
+        ],
+        palette: { P: "#E5B84B", W: "#FEF3C7", R: "#DC2626" }
+      },
+      relic_shenzhen: {
+        matrix: [
+          "...YYY..",
+          "..YYY...",
+          ".YYYYY..",
+          "YYYYYYY.",
+          "...YYY..",
+          "..YYY...",
+          ".YY.....",
+          "Y......."
+        ],
+        palette: { Y: "#FDE047" }
+      },
+      relic_gba: {
+        matrix: [
+          "...BB...",
+          "..BBBB..",
+          ".BG..GB.",
+          "BB.YY.BB",
+          "BB.YY.BB",
+          ".BG..GB.",
+          "..BBBB..",
+          "...BB..."
+        ],
+        palette: { B: "#38BDF8", G: "#34D399", Y: "#FDE047" }
+      },
+      relic_digital: {
+        matrix: [
+          ".CCCCCC.",
+          "CBBBBBBC",
+          "CBWWWWBC",
+          "CBWGGWBC",
+          "CBWWWWBC",
+          "CBBBBBBC",
+          "CCCWWCCC",
+          ".CCCCCC."
+        ],
+        palette: { C: "#E5B84B", B: "#1D4ED8", W: "#F8FAFC", G: "#4ADE80" }
+      }
+    };
+
+    // =========================================================================
+    // 2. 完整數據庫配置（初始牌組、15張政策卡池、狀態牌、怪物、遺物、事件、節點）
+    // =========================================================================
+    const CARDS_DB = {
+      // 初始牌組 (4種)
+      truth_practice: {
+        id: 'truth_practice', name: '實踐檢驗真理', cost: 1, type: '發展',
+        archetype: 'innov', dmg: 6,
+        desc: '造成 {dmg} 點發展。',
+        kp: '1978年真理標準大討論，打破思想僵化，奠定改革開放思想基礎。'
+      },
+      social_stability: {
+        id: 'social_stability', name: '社會穩定基石', cost: 1, type: '穩定',
+        archetype: 'stable', shield: 5,
+        desc: '獲得 {shield} 點穩定。',
+        kp: '改革開放堅持「穩定壓倒一切」，為經濟建設提供安定環境。'
+      },
+      cross_river: {
+        id: 'cross_river', name: '摸著石頭過河', cost: 1, type: '策略',
+        archetype: 'innov', draw: 2,
+        desc: '抽 {draw} 張牌。',
+        kp: '形容改革初期缺乏先例，採取「先試點、後推廣」的漸進式探索策略。'
+      },
+      emancipate_mind: {
+        id: 'emancipate_mind', name: '解放思想', cost: 0, type: '策略',
+        archetype: 'innov', energy: 1, bonusShieldOnUpgrade: 3, exhaust: true,
+        desc: '獲得 1 點行動力，本回合下張牌費用 -1（本場消耗）。',
+        kp: '十一屆三中全會確立「解放思想、實事求是」路線，工作重心轉移至經濟建設。'
+      },
+
+      // 15張核心政策獎勵卡池
+      household_contract: {
+        id: 'household_contract', name: '家庭聯產承包責任制', cost: 1, type: '能力',
+        archetype: 'stable', powerShield: 3, powerDmg: 3,
+        desc: '每回合開始自動獲得 {powerShield} 點穩定與 {powerDmg} 點發展。',
+        kp: '1978年安徽小崗村率先試行「包產到戶」，極大激發農民生產積極性。'
+      },
+      township_enterprises: {
+        id: 'township_enterprises', name: '鄉鎮企業異軍突起', cost: 1, type: '發展',
+        archetype: 'stable', dmg: 7,
+        desc: '造成 {dmg} 點發展；若本回合已打出過發展牌，額外獲得 1 點行動力。',
+        kp: '農村改革釋放剩餘勞動力，鄉鎮企業推動農村工業化。'
+      },
+      modern_enterprise: {
+        id: 'modern_enterprise', name: '建立現代企業制度', cost: 2, type: '發展',
+        archetype: 'innov', dmg: 11, shield: 8, cleanse: true,
+        desc: '造成 {dmg} 點發展，獲得 {shield} 點穩定，清除自身負面狀態。',
+        kp: '90年代國企改革方向為「產權清晰、權責明確、政企分開、管理科學」。'
+      },
+      socialist_market: {
+        id: 'socialist_market', name: '社會主義市場經濟體制', cost: 2, type: '能力',
+        archetype: 'innov', powerMarketShield: 3,
+        desc: '每當打出「策略」牌時，獲得 {powerMarketShield} 點穩定並抽 1 張牌。',
+        kp: '1992年中共十四大明確建立社會主義市場經濟體制，使市場在資源配置中起決定性作用。'
+      },
+      targeted_poverty: {
+        id: 'targeted_poverty', name: '精準扶貧與脫貧攻堅', cost: 2, type: '穩定',
+        archetype: 'stable', shield: 14, heal: 6, exhaust: true,
+        desc: '獲得 {shield} 點穩定；若國力低於 50%，額外回復 {heal} 點國力（消耗）。',
+        kp: '2020年底中國現行標準下農村貧困人口全部脫貧，全面建成小康社會。'
+      },
+      special_econ_zone: {
+        id: 'special_econ_zone', name: '設立經濟特區', cost: 1, type: '策略',
+        archetype: 'open', openness: 2, draw: 2,
+        desc: '獲得 {openness} 層「開放度」，抽 2 張牌。',
+        kp: '1980年設立深圳、珠海、汕頭、廈門四個經濟特區，成為對外開放的「窗口」。'
+      },
+      coastal_open_cities: {
+        id: 'coastal_open_cities', name: '沿海開放城市聯動', cost: 1, type: '發展',
+        archetype: 'open', dmg: 6, openMult: 3,
+        desc: '造成 {dmg} + (開放度 × 3) 點發展。',
+        kp: '1984年開放14個沿海港口城市，形成「點—線—面」全方位開放格局。'
+      },
+      bring_in_fdi: {
+        id: 'bring_in_fdi', name: '引進來：外資與技術', cost: 0, type: '策略',
+        archetype: 'open', energy: 2, openness: 1, addStatus: 'tech_dependence',
+        desc: '獲得 2 點行動力與 {openness} 層「開放度」，但塞入 1 張「技術依賴」到棄牌堆。',
+        kp: '透過稅收優惠吸引外資與先進技術，彌補初期資金與技術缺口。'
+      },
+      join_wto: {
+        id: 'join_wto', name: '加入世界貿易組織（WTO）', cost: 2, type: '能力',
+        archetype: 'open', powerWtoDmg: 3,
+        desc: '每回合開始獲得 1 層「開放度」，所有發展牌傷害 +{powerWtoDmg}。',
+        kp: '2001年中國正式入世，深度融入全球經濟體系，成為「世界工廠」。'
+      },
+      belt_and_road: {
+        id: 'belt_and_road', name: '走出去：一帶一路倡議', cost: 3, type: '發展',
+        archetype: 'open', perOpenDmg: 10, perOpenShield: 5,
+        desc: '消耗所有「開放度」，每消耗 1 層造成 {perOpenDmg} 點發展並獲得 {perOpenShield} 點穩定。',
+        kp: '2013年提出「一帶一路」倡議，推動國際產能合作與高水平對外開放。'
+      },
+      restore_gaokao: {
+        id: 'restore_gaokao', name: '恢復高考與尊重知識', cost: 1, type: '能力',
+        archetype: 'innov', powerDraw: 1, bonusShieldOnUpgrade: 3,
+        desc: '每回合開始額外抽 1 張牌。',
+        kp: '1977年底恢復高考，重新確立「尊重知識、尊重人才」方針，培養現代化人才。'
+      },
+      science_education: {
+        id: 'science_education', name: '科教興國戰略', cost: 1, type: '策略',
+        archetype: 'innov', innov: 2, purgeStatus: true,
+        desc: '獲得 {innov} 點「創新」，並銷毀手牌與棄牌堆中所有負面狀態牌。',
+        kp: '1995年提出「科教興國」，強調科學技術是第一生產力，轉向創新驅動。'
+      },
+      macro_control: {
+        id: 'macro_control', name: '宏觀調控', cost: 1, type: '策略',
+        archetype: 'stable', cleanse: true, enemyWeak: 0.3, bonusShieldOnUpgrade: 3,
+        desc: '清除自身負面狀態，本回合敵人攻擊力降低 30%。',
+        kp: '政府運用經濟、法律與行政手段調節經濟運行，防範金融與通脹風險。'
+      },
+      high_speed_rail: {
+        id: 'high_speed_rail', name: '高鐵網絡與基建狂魔', cost: 2, type: '發展',
+        archetype: 'innov', dmg: 12, discountByStrategy: true,
+        desc: '造成 {dmg} 點發展；本場戰鬥每打出過 1 張策略牌，此牌費用 -1。',
+        kp: '建成全球最大高速鐵路網，促進區域生產要素高效流動。'
+      },
+      green_mountains: {
+        id: 'green_mountains', name: '綠水青山就是金山銀山', cost: 2, type: '穩定',
+        archetype: 'stable', shield: 12, innov: 2, heal: 5, exhaust: true,
+        desc: '獲得 {shield} 點穩定、2 點「創新」，回復 {heal} 點國力（消耗）。',
+        kp: '新時代推動高質量發展與生態文明建設，實現可持續發展。'
+      },
+
+      // 負面狀態牌
+      tech_dependence: {
+        id: 'tech_dependence', name: '技術依賴', cost: 1, type: '狀態',
+        exhaust: true, unupgradable: true,
+        desc: '無效狀態牌，打出後消耗（佔用抽牌位）。',
+        kp: '改革初期引進技術有助追趕，但長期依賴外來技術容易面臨「卡脖子」風險。'
+      },
+      inflation_status: {
+        id: 'inflation_status', name: '通貨膨脹', cost: 1, type: '狀態',
+        exhaust: true, unupgradable: true,
+        desc: '無效狀態牌，打出後消耗。',
+        kp: '價格雙軌制時期曾出現搶購與物價波動，反映市場價格機制尚待理順。'
+      },
+      hesitation_status: {
+        id: 'hesitation_status', name: '觀望猶豫', cost: 1, type: '狀態',
+        exhaust: true, unupgradable: true,
+        desc: '無效狀態牌，打出後消耗。',
+        kp: '改革開放需要勇氣與魄力，過度保守觀望可能錯失發展機遇。'
+      },
+      global_shock_status: {
+        id: 'global_shock_status', name: '國際競爭衝擊', cost: 1, type: '狀態',
+        exhaust: true, unupgradable: true,
+        desc: '無效狀態牌，打出後消耗。',
+        kp: '加入 WTO 後國內企業直面國際競爭，倒逼產業升級與制度接軌。'
+      },
+      tech_bottleneck: {
+        id: 'tech_bottleneck', name: '核心技術受制', cost: 2, type: '狀態',
+        exhaust: true, unupgradable: true, endTurnHpLoss: 3,
+        desc: '留在手牌時回合結束扣 3 國力；打出後消耗。',
+        kp: '高質量發展必須攻克關鍵核心技術，實現高水平科技自立自強。'
+      }
+    };
+
+    const POLICY_POOL_IDS = [
+      'household_contract', 'township_enterprises', 'modern_enterprise',
+      'socialist_market', 'targeted_poverty', 'special_econ_zone',
+      'coastal_open_cities', 'bring_in_fdi', 'join_wto', 'belt_and_road',
+      'restore_gaokao', 'science_education', 'macro_control',
+      'high_speed_rail', 'green_mountains'
+    ];
+
+    const OPEN_ARCHETYPE_IDS = [
+      'special_econ_zone', 'coastal_open_cities', 'bring_in_fdi', 'join_wto', 'belt_and_road'
+    ];
+
+    const ENEMIES_DB = {
+      iron_pot: {
+        id: 'iron_pot', name: '大鍋飯思維', tag: '普通', maxHp: 38, sprite: 'iron_pot',
+        intents: [
+          { type: 'atk', dmg: 7, label: '造成 7 傷害' },
+          { type: 'atk_debuff', dmg: 4, energyMinus: 1, label: '造成 4 傷害＋下回合行動力 -1' }
+        ]
+      },
+      dual_scale: {
+        id: 'dual_scale', name: '價格雙軌制混亂', tag: '精英', maxHp: 65, sprite: 'dual_scale',
+        intents: [
+          { type: 'atk_status', dmg: 10, statusId: 'inflation_status', label: '造成 10 傷害＋塞入「通貨膨脹」' },
+          { type: 'shield_atk', shield: 8, dmg: 8, label: '獲 8 護盾＋造成 8 傷害' },
+          { type: 'atk', dmg: 14, label: '造成 14 傷害' }
+        ]
+      },
+      debate_statue: {
+        id: 'debate_statue', name: '姓「資」姓「社」的爭論', tag: '第一層 Boss', maxHp: 95, sprite: 'debate_statue',
+        intents: [
+          { type: 'atk_debuff', dmg: 8, strategyPlus: 1, label: '造成 8 傷害＋下回合策略費 +1' },
+          { type: 'buff_atk', atkBonus: 3, label: '自身攻擊力永久 +3' },
+          { type: 'atk', dmg: 16, label: '造成 16 傷害' }
+        ]
+      },
+      soe_burden: {
+        id: 'soe_burden', name: '國企虧損包袱', tag: '普通', maxHp: 58, sprite: 'soe_burden',
+        intents: [
+          { type: 'heal_atk', heal: 6, dmg: 9, label: '回復 6 國力＋造成 9 傷害' },
+          { type: 'atk', dmg: 12, label: '造成 12 傷害' }
+        ]
+      },
+      asian_crisis: {
+        id: 'asian_crisis', name: '亞洲金融風暴', tag: '精英', maxHp: 88, sprite: 'asian_crisis',
+        intents: [
+          { type: 'atk_unshielded', dmg: 14, innovLoss: 2, label: '造成 14 傷害（無護盾則創新 -2）' },
+          { type: 'shield_atk', shield: 12, dmg: 11, label: '獲 12 護盾＋造成 11 傷害' },
+          { type: 'atk', dmg: 18, label: '造成 18 傷害' }
+        ]
+      },
+      income_trap: {
+        id: 'income_trap', name: '中等收入陷阱與轉型瓶頸', tag: '最終 Boss', maxHp: 145, sprite: 'income_trap',
+        intents: [
+          { type: 'atk_status', dmg: 13, statusId: 'tech_bottleneck', label: '造成 13 傷害＋塞入「核心技術受制」' },
+          { type: 'shield_buff', shield: 15, atkBonus: 2, label: '獲 15 護盾＋永久攻擊 +2' },
+          { type: 'atk', dmg: 18, label: '造成 18 傷害' }
+        ]
+      }
+    };
+
+    const RELICS_DB = {
+      xiaogang: {
+        id: 'xiaogang', name: '小崗村紅手印', sprite: 'relic_xiaogang',
+        desc: '每場戰鬥第 1 回合額外獲得 1 點行動力。'
+      },
+      shenzhen_speed: {
+        id: 'shenzhen_speed', name: '深圳速度', sprite: 'relic_shenzhen',
+        desc: '每場戰鬥打出的第 1 張策略牌抽 2 張牌。'
+      },
+      gba_synergy: {
+        id: 'gba_synergy', name: '粵港澳大灣區協同', sprite: 'relic_gba',
+        desc: '回合結束時，若同時擁有「穩定」與「開放度」，額外造成 6 點發展。'
+      },
+      digital_pay: {
+        id: 'digital_pay', name: '數字經濟與移動支付', sprite: 'relic_digital',
+        desc: '每回合第 1 次抽牌時額外多抽 1 張牌。'
+      }
+    };
+
+    const EVENTS_DB = {
+      event_1: {
+        id: 'event_1',
+        title: '1978年冬・小崗村生死契約',
+        story: '安徽省鳳陽縣小崗村十八戶農民面對連年饑荒，決定冒著風險在秘密契約上按下紅手印，嘗試「包產到戶」。作為改革領航員，你將如何抉擇？',
+        options: [
+          {
+            label: '選項 A：按下紅手印，包產到戶',
+            effectText: '失去 8 點國力，將牌組中 2 張《實踐檢驗真理》替換為《家庭聯產承包責任制》。',
+            action: () => {
+              state.hp = Math.max(1, state.hp - 8);
+              let replaced = 0;
+              state.deck = state.deck.map(c => {
+                if (c.id === 'truth_practice' && replaced < 2) {
+                  replaced++;
+                  return createCardInstance('household_contract');
+                }
+                return c;
+              });
+              return `你毅然支持農民首創精神！（國力 -8，已將 ${replaced} 張牌替換為《家庭聯產承包責任制》）`;
+            },
+            echo: '歷史回響：小崗村的「大包干」打破了人民公社「大鍋飯」體制，拉開了中國農村經濟體制改革的序幕，極大解放了農村生產力。'
+          },
+          {
+            label: '選項 B：先打報告，穩妥試點',
+            effectText: '獲得 1 件隨機遺物，加入 1 張「觀望猶豫（1費無效狀態牌）」。',
+            action: () => {
+              const relicMsg = grantRandomRelic();
+              state.deck.push(createCardInstance('hesitation_status'));
+              return `${relicMsg}；同時牌組加入了 1 張「觀望猶豫」。`;
+            },
+            echo: '歷史回響：穩妥試點能降低風險，但也可能伴隨決策遲疑。改革既需頂層設計，也離不開基層敢為人先的突破精神。'
+          }
+        ]
+      },
+      event_2: {
+        id: 'event_2',
+        title: '1984年・蛇口「時間就是金錢」',
+        story: '深圳蛇口工業區豎起「時間就是金錢，效率就是生命」的巨型標語牌，衝擊著傳統平均主義觀念。你打算如何推進管理制度改革？',
+        options: [
+          {
+            label: '選項 A：推行績效獎金與招標制',
+            effectText: '獲得遺物《深圳速度》，但國力上限 -10。',
+            action: () => {
+              let msg = grantSpecificRelic('shenzhen_speed');
+              state.maxHp = Math.max(20, state.maxHp - 10);
+              state.hp = Math.min(state.hp, state.maxHp);
+              return `${msg}；國力上限調整為 ${state.maxHp}。`;
+            },
+            echo: '歷史回響：蛇口打破「鐵飯碗」與平均主義，率先推行工程招投標與績效工資，塑造了高效務實的「深圳速度」。'
+          },
+          {
+            label: '選項 B：循序漸進調整',
+            effectText: '從 3 張對外開放流卡牌中選 1 張加入牌組，並移除 1 張《社會穩定基石》。',
+            specialPickOpenAndRemove: true,
+            echo: '歷史回響：在保持社會穩定的前提下逐步引入市場與開放機制，體現了改革、發展與穩定三者的動態平衡。'
+          }
+        ]
+      },
+      event_3: {
+        id: 'event_3',
+        title: '1992年春・鄧小平南方談話',
+        story: '改革開放面臨「姓資還是姓社」的激烈爭論，進程一度放緩。鄧小平南巡武昌、深圳、珠海、上海，發表重要談話，力挽狂瀾！',
+        options: [
+          {
+            label: '選項 A：膽子再大一點，步子再快一點',
+            effectText: '清除牌組所有負面狀態牌，獲得 1 張《社會主義市場經濟體制》。',
+            action: () => {
+              const before = state.deck.length;
+              state.deck = state.deck.filter(c => c.type !== '狀態');
+              const removed = before - state.deck.length;
+              state.deck.push(createCardInstance('socialist_market'));
+              return `已清除牌組中 ${removed} 張負面狀態牌，並獲得《社會主義市場經濟體制》！`;
+            },
+            echo: '歷史回響：南方談話明確指出「計劃和市場都是經濟手段」，破除姓「資」姓「社」的思想束縛，推動中共十四大確立社會主義市場經濟體制目標。'
+          },
+          {
+            label: '選項 B：緊抓「三個有利於」標準',
+            effectText: '永久獲得 +2 創新，回復 12 點國力。',
+            action: () => {
+              state.baseInnovation += 2;
+              const oldHp = state.hp;
+              state.hp = Math.min(state.maxHp, state.hp + 12);
+              return `基礎創新永久 +2（現為 +${state.baseInnovation}），國力回復 ${state.hp - oldHp} 點！`;
+            },
+            echo: '歷史回響：「三個有利於」標準（有利於發展生產力、增強綜合國力、提高人民生活水平）成為檢驗一切改革措施的根本準則。'
+          }
+        ]
+      },
+      event_4: {
+        id: 'event_4',
+        title: '2001年・加入世貿組織（WTO）',
+        story: '經歷長達 15 年的艱苦談判，中國正式成為世界貿易組織成員。全球市場大門敞開，但國內產業也將直面跨國巨頭的激烈競爭。',
+        options: [
+          {
+            label: '選項 A：接受挑戰，與狼共舞',
+            effectText: '獲得《加入世界貿易組織（WTO）》，加入 1 張「國際競爭衝擊（1費無效狀態牌）」。',
+            action: () => {
+              state.deck.push(createCardInstance('join_wto'));
+              state.deck.push(createCardInstance('global_shock_status'));
+              return '獲得《加入世界貿易組織（WTO）》政策卡，同時牌組加入 1 張「國際競爭衝擊」。';
+            },
+            echo: '歷史回響：加入 WTO 標誌著中國對外開放進入新階段。通過深度參與全球分工與按國際規則辦事，中國經濟實現跨越式騰飛。'
+          },
+          {
+            label: '選項 B：借力香港「超級聯繫人」優勢',
+            effectText: '失去 10 點國力，獲得 2 件隨機遺物。',
+            action: () => {
+              state.hp = Math.max(1, state.hp - 10);
+              const r1 = grantRandomRelic();
+              const r2 = grantRandomRelic();
+              return `國力 -10；借力香港國際金融、貿易與專業服務平台，${r1}，${r2}！`;
+            },
+            echo: '歷史回響：香港憑藉「一國兩制」優勢，長期擔任內地與世界之間的「超級聯繫人」及「超級增值人」，為國家引資、引智與企業走出去貢獻關鍵力量。'
+          }
+        ]
+      }
+    };
+
+    // 兩層共 10 節點進程
+    const MAP_NODES = [
+      { idx: 1, act: 1, type: 'battle', title: '大鍋飯思維', enemyId: 'iron_pot', icon: '⚔️' },
+      { idx: 2, act: 1, type: 'event', title: '歷史抉擇', eventPool: ['event_1', 'event_2'], icon: '❓' },
+      { idx: 3, act: 1, type: 'elite', title: '價格雙軌制混亂', enemyId: 'dual_scale', icon: '💀' },
+      { idx: 4, act: 1, type: 'event', title: '南方談話', eventId: 'event_3', icon: '📜' },
+      { idx: 5, act: 1, type: 'camp', title: '總結改革經驗', icon: '🏕️' },
+      { idx: 6, act: 1, type: 'boss', title: '姓「資」姓「社」的爭論', enemyId: 'debate_statue', icon: '👑' },
+      { idx: 7, act: 2, type: 'battle', title: '國企虧損包袱', enemyId: 'soe_burden', icon: '⚔️' },
+      { idx: 8, act: 2, type: 'event', title: '入世破繭陣痛', eventId: 'event_4', icon: '🌐' },
+      { idx: 9, act: 2, type: 'elite', title: '亞洲金融風暴', enemyId: 'asian_crisis', icon: '⚡' },
+      { idx: 10, act: 2, type: 'boss', title: '中等收入陷阱與轉型瓶頸', enemyId: 'income_trap', icon: '🏯' }
+    ];
+
+    // =========================================================================
+    // 3. 全局遊戲狀態
+    // =========================================================================
+    let uidCounter = 1;
+    function createCardInstance(cardId, upgraded = false) {
+      return { uid: uidCounter++, id: cardId, upgraded };
+    }
+
+    let state = {};
+    let longPressTimer = null;
+
+    function initNewRun() {
+      uidCounter = 1;
+      const starterDeck = [
+        createCardInstance('truth_practice'),
+        createCardInstance('truth_practice'),
+        createCardInstance('truth_practice'),
+        createCardInstance('truth_practice'),
+        createCardInstance('social_stability'),
+        createCardInstance('social_stability'),
+        createCardInstance('social_stability'),
+        createCardInstance('social_stability'),
+        createCardInstance('cross_river'),
+        createCardInstance('emancipate_mind')
+      ];
+
+      state = {
+        hp: 80,
+        maxHp: 80,
+        baseInnovation: 0,
+        nodeIndex: 0, // 0..9
+        deck: starterDeck,
+        relics: [],
+        stats: {
+          battlesWon: 0,
+          cardsPlayed: 0,
+          maxSingleHit: 0,
+          turnsTotal: 0
+        },
+        battle: null,
+        locked: false
+      };
+
+      drawPixelArt(document.getElementById('player-canvas'), SPRITES.player.matrix, SPRITES.player.palette, 10);
+      showStartScreen();
+    }
+
+    // =========================================================================
+    // 4. 卡牌數值與文本動態計算（支援 +3 升級與即時數值預覽）
+    // =========================================================================
+    function getCardBase(cardInst) {
+      return CARDS_DB[cardInst.id];
+    }
+
+    function getCardDisplayValues(cardInst) {
+      const def = getCardBase(cardInst);
+      const up = cardInst.upgraded ? 3 : 0;
+      const innov = state.battle ? state.battle.innovation : state.baseInnovation;
+      const wtoBonus = state.battle ? state.battle.powers.wtoDmgBonus : 0;
+      const openness = state.battle ? state.battle.openness : 0;
+
+      const vals = {
+        dmg: def.dmg !== undefined ? def.dmg + up + innov + wtoBonus : 0,
+        baseDmgOnly: def.dmg !== undefined ? def.dmg + up : 0,
+        shield: def.shield !== undefined ? def.shield + up : 0,
+        draw: def.draw !== undefined ? def.draw + (cardInst.id === 'cross_river' ? up : 0) : 0,
+        openness: def.openness !== undefined ? def.openness + up : 0,
+        innov: def.innov !== undefined ? def.innov + (cardInst.id === 'science_education' ? up : 0) : 0,
+        heal: def.heal !== undefined ? def.heal + up : 0,
+        powerShield: def.powerShield !== undefined ? def.powerShield + up : 0,
+        powerDmg: def.powerDmg !== undefined ? def.powerDmg + up : 0,
+        powerMarketShield: def.powerMarketShield !== undefined ? def.powerMarketShield + up : 0,
+        powerWtoDmg: def.powerWtoDmg !== undefined ? def.powerWtoDmg + up : 0,
+        perOpenDmg: def.perOpenDmg !== undefined ? def.perOpenDmg + up : 0,
+        perOpenShield: def.perOpenShield !== undefined ? def.perOpenShield + up : 0
+      };
+
+      if (cardInst.id === 'coastal_open_cities') {
+        vals.totalCoastalDmg = (def.dmg + up) + (openness * def.openMult) + innov + wtoBonus;
+      }
+      return vals;
+    }
+
+    function formatCardDesc(cardInst) {
+      const def = getCardBase(cardInst);
+      const v = getCardDisplayValues(cardInst);
+      let text = def.desc
+        .replace('{dmg}', cardInst.id === 'coastal_open_cities' ? (def.dmg + (cardInst.upgraded ? 3 : 0)) : v.dmg)
+        .replace('{shield}', v.shield)
+        .replace('{draw}', v.draw)
+        .replace('{openness}', v.openness)
+        .replace('{innov}', v.innov)
+        .replace('{heal}', v.heal)
+        .replace('{powerShield}', v.powerShield)
+        .replace('{powerDmg}', v.powerDmg)
+        .replace('{powerMarketShield}', v.powerMarketShield)
+        .replace('{powerWtoDmg}', v.powerWtoDmg)
+        .replace('{perOpenDmg}', v.perOpenDmg)
+        .replace('{perOpenShield}', v.perOpenShield);
+
+      if (cardInst.id === 'coastal_open_cities' && state.battle) {
+        text += `（現計 ${v.totalCoastalDmg}）`;
+      }
+      if (cardInst.upgraded && def.bonusShieldOnUpgrade) {
+        text += ` 額外獲得 ${def.bonusShieldOnUpgrade} 點穩定。`;
+      }
+      return text;
+    }
+
+    function getCardPlayCost(cardInst) {
+      const def = getCardBase(cardInst);
+      let cost = def.cost;
+      if (!state.battle) return cost;
+      const b = state.battle;
+      if (def.discountByStrategy) {
+        cost -= b.strategyPlayedThisBattle;
+      }
+      if (def.type === '策略') {
+        cost += b.debuffs.strategyCostPlusThisTurn;
+      }
+      cost -= b.nextCardCostMinus;
+      return Math.max(0, cost);
+    }
+
+    // =========================================================================
+    // 5. 輔助函數（洗牌、遺物檢查、特效動畫）
+    // =========================================================================
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function hasRelic(id) {
+      return state.relics.includes(id);
+    }
+
+    function getUnownedRelics() {
+      return Object.keys(RELICS_DB).filter(id => !state.relics.includes(id));
+    }
+
+    function grantSpecificRelic(id) {
+      if (!state.relics.includes(id)) {
+        state.relics.push(id);
+        renderTopBar();
+        return `獲得遺物《${RELICS_DB[id].name}》`;
+      }
+      return grantRandomRelic();
+    }
+
+    function grantRandomRelic() {
+      const pool = getUnownedRelics();
+      if (pool.length === 0) {
+        state.hp = Math.min(state.maxHp, state.hp + 10);
+        renderTopBar();
+        return '已集齊所有遺物，轉化為回復 10 點國力';
+      }
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      state.relics.push(pick);
+      renderTopBar();
+      return `獲得遺物《${RELICS_DB[pick].name}》`;
+    }
+
+    function triggerAnim(wrapId, animClass) {
+      const el = document.getElementById(wrapId);
+      if (!el) return;
+      el.classList.remove('anim-lunge-right', 'anim-lunge-left', 'anim-hit');
+      void el.offsetWidth;
+      el.classList.add(animClass);
+      setTimeout(() => el.classList.remove(animClass), 400);
+    }
+
+    function spawnPopup(sideId, text, color = '#F87171') {
+      const side = document.getElementById(sideId);
+      if (!side) return;
+      const div = document.createElement('div');
+      div.className = 'dmg-popup';
+      div.style.color = color;
+      div.style.left = `${35 + Math.random() * 30}%`;
+      div.style.top = '18%';
+      div.textContent = text;
+      side.appendChild(div);
+      setTimeout(() => div.remove(), 950);
+    }
+
+    function setLog(msg) {
+      document.getElementById('battle-log').textContent = msg;
+    }
+
+    // =========================================================================
+    // 6. 渲染頂部欄、時間軸與知識點提示
+    // =========================================================================
+    function renderTopBar() {
+      const hpPct = Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100));
+      document.getElementById('top-hp-bar').style.width = `${hpPct}%`;
+      document.getElementById('top-hp-text').textContent = `${state.hp} / ${state.maxHp}`;
+      document.getElementById('deck-count').textContent = state.deck.length;
+
+      const permBox = document.getElementById('top-perm-innov');
+      if (state.baseInnovation > 0) {
+        permBox.classList.remove('hidden');
+        permBox.classList.add('flex');
+        document.getElementById('top-perm-innov-val').textContent = `+${state.baseInnovation}`;
+      } else {
+        permBox.classList.add('hidden');
+      }
+
+      // 遺物列
+      const rBar = document.getElementById('relic-bar');
+      rBar.innerHTML = '<span class="text-xs text-[#E5B84B]/75">遺物：</span>';
+      if (state.relics.length === 0) {
+        rBar.innerHTML += '<span class="text-xs text-stone-400">暫無</span>';
+      } else {
+        state.relics.forEach(rid => {
+          const r = RELICS_DB[rid];
+          const badge = document.createElement('div');
+          badge.className = 'group relative bg-[#160A0D] border-2 border-[#E5B84B] p-0.5 cursor-pointer';
+          badge.title = `${r.name}：${r.desc}`;
+          const c = document.createElement('canvas');
+          drawPixelArt(c, SPRITES[r.sprite].matrix, SPRITES[r.sprite].palette, 3);
+          c.className = 'w-6 h-6';
+          badge.appendChild(c);
+
+          const tip = document.createElement('div');
+          tip.className = 'hidden group-hover:block absolute left-0 top-8 w-52 bg-[#FBF5E6] text-[#2B1810] border-2 border-[#7A1C1C] p-2 text-xs z-50 shadow-lg pointer-events-none';
+          tip.innerHTML = `<b class="text-[#7A1C1C]">${r.name}</b><br/>${r.desc}`;
+          badge.appendChild(tip);
+          badge.onclick = () => showKnowledgeDirect(r.name, r.desc, '🏛️ 改革遺物');
+          rBar.appendChild(badge);
+        });
+      }
+
+      // 時間軸
+      const currentNode = MAP_NODES[Math.min(state.nodeIndex, MAP_NODES.length - 1)];
+      const actBadge = document.getElementById('act-badge');
+      const stageEl = document.getElementById('battle-stage');
+      if (currentNode.act === 1) {
+        actBadge.textContent = '第一層｜1978–1992 破冰與起步';
+        stageEl.classList.add('stage-act1');
+        stageEl.classList.remove('stage-act2');
+      } else {
+        actBadge.textContent = '第二層｜1992–新時代 深化與轉型';
+        stageEl.classList.add('stage-act2');
+        stageEl.classList.remove('stage-act1');
+      }
+
+      const tl = document.getElementById('timeline-nodes');
+      tl.innerHTML = '';
+      MAP_NODES.forEach((n, i) => {
+        const done = i < state.nodeIndex;
+        const curr = i === state.nodeIndex;
+        const box = document.createElement('div');
+        box.className = `flex items-center gap-1 px-2 py-0.5 border text-[11px] shrink-0 ${
+          curr
+            ? 'bg-[#E5B84B] text-[#1A0A0D] border-white font-bold shadow-[0_0_8px_#E5B84B]'
+            : done
+              ? 'bg-emerald-950 text-emerald-300 border-emerald-500'
+              : 'bg-[#160A0D] text-stone-400 border-stone-700'
+        }`;
+        box.title = `${n.idx}. ${n.title}`;
+        box.innerHTML = `<span>${done ? '✓' : n.icon}</span><span>${n.idx}</span>`;
+        tl.appendChild(box);
+        if (i < MAP_NODES.length - 1) {
+          const line = document.createElement('div');
+          line.className = `h-0.5 w-2 shrink-0 ${done ? 'bg-emerald-500' : 'bg-stone-700'}`;
+          tl.appendChild(line);
+        }
+      });
+    }
+
+    function showKnowledge(cardInst) {
+      const def = getCardBase(cardInst);
+      showKnowledgeDirect(def.name + (cardInst.upgraded ? '+' : ''), def.kp);
+    }
+
+    function showKnowledgeDirect(title, text, tag = '📚 公民科知識點') {
+      const box = document.getElementById('knowledge-box');
+      document.getElementById('kp-tag').textContent = tag;
+      document.getElementById('kp-card-title').textContent = title;
+      document.getElementById('kp-card-text').textContent = text;
+      box.classList.remove('hidden');
+    }
+
+    function hideKnowledge() {
+      document.getElementById('knowledge-box').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 7. 節點推進引擎
+    // =========================================================================
+    function enterCurrentNode() {
+      renderTopBar();
+      if (state.nodeIndex >= MAP_NODES.length) {
+        showReportModal(true);
+        return;
+      }
+      const node = MAP_NODES[state.nodeIndex];
+      if (node.type === 'battle' || node.type === 'elite' || node.type === 'boss') {
+        startBattle(node);
+      } else if (node.type === 'event') {
+        const eid = node.eventId || node.eventPool[Math.floor(Math.random() * node.eventPool.length)];
+        showEventModal(EVENTS_DB[eid]);
+      } else if (node.type === 'camp') {
+        showCampModal();
+      }
+    }
+
+    function advanceNode() {
+      closeModal();
+      state.nodeIndex++;
+      enterCurrentNode();
+    }
+
+    // =========================================================================
+    // 8. 回合制戰鬥核心引擎
+    // =========================================================================
+    function startBattle(node) {
+      const eDef = ENEMIES_DB[node.enemyId];
+      state.battle = {
+        node,
+        turn: 0,
+        energy: 3,
+        maxEnergy: 3,
+        shield: 0,
+        innovation: state.baseInnovation,
+        openness: 0,
+        drawPile: shuffle(state.deck.map(c => ({ ...c }))),
+        hand: [],
+        discardPile: [],
+        exhaustPile: [],
+        powers: {
+          householdShield: 0,
+          householdDmg: 0,
+          marketEconCount: 0,
+          marketEconShield: 0,
+          wtoCount: 0,
+          wtoDmgBonus: 0,
+          gaokaoDraw: 0
+        },
+        debuffs: {
+          nextEnergyMinus: 0,
+          strategyCostPlus: 0,
+          strategyCostPlusThisTurn: 0
+        },
+        attackPlayedThisTurn: 0,
+        strategyPlayedThisBattle: 0,
+        firstStrategyUsed: false,
+        nextCardCostMinus: 0,
+        enemyAtkReduction: 0,
+        firstDrawUsedThisTurn: false,
+        enemy: {
+          ...eDef,
+          hp: eDef.maxHp,
+          shield: 0,
+          atkBonus: 0,
+          intentIndex: 0
+        }
+      };
+
+      document.getElementById('stage-node-title').textContent = `第 ${node.idx} 站：${node.title}`;
+      drawPixelArt(
+        document.getElementById('enemy-canvas'),
+        SPRITES[eDef.sprite].matrix,
+        SPRITES[eDef.sprite].palette,
+        11
+      );
+      setLog(`遭遇「${eDef.name}」！請運用改革策略與政策卡迎戰！`);
+      startPlayerTurn();
+    }
+
+    function startPlayerTurn() {
+      const b = state.battle;
+      if (!b) return;
+      b.turn++;
+      state.stats.turnsTotal++;
+      state.locked = false;
+
+      // 穩定護盾在自己回合開始時清零（敵人攻擊已抵擋完畢）
+      b.shield = 0;
+      b.attackPlayedThisTurn = 0;
+      b.nextCardCostMinus = 0;
+      b.enemyAtkReduction = 0;
+      b.firstDrawUsedThisTurn = false;
+
+      // 行動力計算
+      let startEnergy = b.maxEnergy;
+      if (b.turn === 1 && hasRelic('xiaogang')) {
+        startEnergy += 1;
+      }
+      startEnergy = Math.max(0, startEnergy - b.debuffs.nextEnergyMinus);
+      b.debuffs.nextEnergyMinus = 0;
+      b.energy = startEnergy;
+
+      // 策略費+1 生效於本回合
+      b.debuffs.strategyCostPlusThisTurn = b.debuffs.strategyCostPlus;
+      b.debuffs.strategyCostPlus = 0;
+
+      // 能力卡回合開始觸發
+      if (b.powers.householdShield > 0 || b.powers.householdDmg > 0) {
+        b.shield += b.powers.householdShield;
+        dealDamageToEnemy(b.powers.householdDmg, false);
+        spawnPopup('player-side', `+${b.powers.householdShield} 穩定`, '#60A5FA');
+        if (b.enemy.hp <= 0) {
+          handleBattleVictory();
+          return;
+        }
+      }
+      if (b.powers.wtoCount > 0) {
+        b.openness += b.powers.wtoCount;
+      }
+
+      const drawNum = 5 + b.powers.gaokaoDraw;
+      drawCards(drawNum);
+
+      renderBattleUI();
+    }
+
+    function drawCards(count) {
+      const b = state.battle;
+      if (!b) return;
+      let totalToDraw = count;
+      if (!b.firstDrawUsedThisTurn) {
+        b.firstDrawUsedThisTurn = true;
+        if (hasRelic('digital_pay')) {
+          totalToDraw += 1;
+        }
+      }
+
+      for (let i = 0; i < totalToDraw; i++) {
+        if (b.hand.length >= 10) {
+          setLog('手牌已達上限（10張），無法繼續抽牌！');
+          break;
+        }
+        if (b.drawPile.length === 0) {
+          if (b.discardPile.length === 0) break;
+          b.drawPile = shuffle(b.discardPile);
+          b.discardPile = [];
+        }
+        b.hand.push(b.drawPile.pop());
+      }
+    }
+
+    function dealDamageToEnemy(rawDmg, isAttackCard = true) {
+      const b = state.battle;
+      const e = b.enemy;
+      let dmg = Math.max(0, rawDmg);
+      if (isAttackCard && dmg > state.stats.maxSingleHit) {
+        state.stats.maxSingleHit = dmg;
+      }
+
+      triggerAnim('player-sprite-wrap', 'anim-lunge-right');
+      triggerAnim('enemy-sprite-wrap', 'anim-hit');
+
+      let blocked = 0;
+      if (e.shield > 0) {
+        blocked = Math.min(e.shield, dmg);
+        e.shield -= blocked;
+        dmg -= blocked;
+      }
+      e.hp = Math.max(0, e.hp - dmg);
+
+      if (dmg > 0) {
+        spawnPopup('enemy-side', `-${dmg}`, '#F87171');
+      } else if (blocked > 0) {
+        spawnPopup('enemy-side', `格擋 ${blocked}`, '#60A5FA');
+      }
+    }
+
+    function playCard(handIndex) {
+      if (state.locked || !state.battle) return;
+      const b = state.battle;
+      const cardInst = b.hand[handIndex];
+      if (!cardInst) return;
+
+      const def = getCardBase(cardInst);
+      const cost = getCardPlayCost(cardInst);
+      if (b.energy < cost) {
+        setLog(`行動力不足！需要 ${cost} 點行動力。`);
+        return;
+      }
+
+      b.energy -= cost;
+      // 扣除行動力後消耗一次性的「下張牌費用 -1」
+      if (b.nextCardCostMinus > 0) {
+        b.nextCardCostMinus = 0;
+      }
+
+      b.hand.splice(handIndex, 1);
+      state.stats.cardsPlayed++;
+      const v = getCardDisplayValues(cardInst);
+      let logMsg = `打出《${def.name}${cardInst.upgraded ? '+' : ''}》`;
+
+      // 執行卡牌效果
+      if (def.type === '狀態') {
+        logMsg += '，已消耗並移出本場戰鬥。';
+      } else {
+        switch (cardInst.id) {
+          case 'truth_practice':
+            dealDamageToEnemy(v.dmg, true);
+            logMsg += `，造成 ${v.dmg} 點發展！`;
+            break;
+          case 'social_stability':
+            b.shield += v.shield;
+            spawnPopup('player-side', `+${v.shield} 穩定`, '#60A5FA');
+            logMsg += `，獲得 ${v.shield} 點穩定。`;
+            break;
+          case 'cross_river':
+            drawCards(v.draw);
+            logMsg += `，抽 ${v.draw} 張牌。`;
+            break;
+          case 'emancipate_mind':
+            b.energy += 1;
+            b.nextCardCostMinus += 1;
+            if (cardInst.upgraded && def.bonusShieldOnUpgrade) {
+              b.shield += def.bonusShieldOnUpgrade;
+              spawnPopup('player-side', `+${def.bonusShieldOnUpgrade} 穩定`, '#60A5FA');
+            }
+            spawnPopup('player-side', '+1 行動力', '#FDE047');
+            logMsg += '，行動力 +1，下張牌費用 -1。';
+            break;
+          case 'household_contract':
+            b.powers.householdShield += v.powerShield;
+            b.powers.householdDmg += v.powerDmg;
+            logMsg += `，每回合將自動獲得 ${v.powerShield} 穩定與 ${v.powerDmg} 發展！`;
+            break;
+          case 'township_enterprises': {
+            const hadAttack = b.attackPlayedThisTurn > 0;
+            dealDamageToEnemy(v.dmg, true);
+            if (hadAttack) {
+              b.energy += 1;
+              spawnPopup('player-side', '+1 行動力', '#FDE047');
+              logMsg += `，造成 ${v.dmg} 點發展並觸發連擊獲得 +1 行動力！`;
+            } else {
+              logMsg += `，造成 ${v.dmg} 點發展。`;
+            }
+            break;
+          }
+          case 'modern_enterprise':
+            dealDamageToEnemy(v.dmg, true);
+            b.shield += v.shield;
+            b.debuffs = { nextEnergyMinus: 0, strategyCostPlus: 0, strategyCostPlusThisTurn: 0 };
+            spawnPopup('player-side', `+${v.shield} 穩定`, '#60A5FA');
+            logMsg += `，造成 ${v.dmg} 發展、獲 ${v.shield} 穩定並清除負面狀態！`;
+            break;
+          case 'socialist_market':
+            b.powers.marketEconCount += 1;
+            b.powers.marketEconShield += v.powerMarketShield;
+            logMsg += '，建立市場經濟體制（打出策略牌時獲穩定並抽牌）！';
+            break;
+          case 'targeted_poverty':
+            b.shield += v.shield;
+            spawnPopup('player-side', `+${v.shield} 穩定`, '#60A5FA');
+            if (state.hp < state.maxHp * 0.5) {
+              const healed = Math.min(state.maxHp - state.hp, v.heal);
+              state.hp += healed;
+              spawnPopup('player-side', `+${healed} 國力`, '#4ADE80');
+              logMsg += `，獲 ${v.shield} 穩定並額外回復 ${healed} 點國力！`;
+            } else {
+              logMsg += `，獲 ${v.shield} 穩定。`;
+            }
+            break;
+          case 'special_econ_zone':
+            b.openness += v.openness;
+            drawCards(2);
+            spawnPopup('player-side', `+${v.openness} 開放度`, '#34D399');
+            logMsg += `，獲得 ${v.openness} 層開放度並抽 2 張牌。`;
+            break;
+          case 'coastal_open_cities':
+            dealDamageToEnemy(v.totalCoastalDmg, true);
+            logMsg += `，依開放度加成造成 ${v.totalCoastalDmg} 點發展！`;
+            break;
+          case 'bring_in_fdi':
+            b.energy += 2;
+            b.openness += v.openness;
+            b.discardPile.push(createCardInstance('tech_dependence'));
+            spawnPopup('player-side', '+2 行動力', '#FDE047');
+            logMsg += `，獲得 2 行動力與 ${v.openness} 開放度（棄牌堆加入「技術依賴」）。`;
+            break;
+          case 'join_wto':
+            b.powers.wtoCount += 1;
+            b.powers.wtoDmgBonus += v.powerWtoDmg;
+            logMsg += `，每回合獲 1 開放度，所有發展牌傷害 +${v.powerWtoDmg}！`;
+            break;
+          case 'belt_and_road': {
+            const layers = b.openness;
+            b.openness = 0;
+            if (layers > 0) {
+              const totalDmg = (v.perOpenDmg * layers) + b.innovation + b.powers.wtoDmgBonus;
+              const totalShield = v.perOpenShield * layers;
+              dealDamageToEnemy(totalDmg, true);
+              b.shield += totalShield;
+              spawnPopup('player-side', `+${totalShield} 穩定`, '#60A5FA');
+              logMsg += `，消耗 ${layers} 層開放度造成 ${totalDmg} 發展並獲 ${totalShield} 穩定！`;
+            } else {
+              logMsg += '，但當前沒有開放度可消耗。';
+            }
+            break;
+          }
+          case 'restore_gaokao':
+            b.powers.gaokaoDraw += 1;
+            if (cardInst.upgraded && def.bonusShieldOnUpgrade) {
+              b.shield += def.bonusShieldOnUpgrade;
+              spawnPopup('player-side', `+${def.bonusShieldOnUpgrade} 穩定`, '#60A5FA');
+            }
+            logMsg += '，今後每回合額外多抽 1 張牌！';
+            break;
+          case 'science_education': {
+            b.innovation += v.innov;
+            const handPurged = b.hand.filter(c => getCardBase(c).type === '狀態');
+            const discPurged = b.discardPile.filter(c => getCardBase(c).type === '狀態');
+            b.hand = b.hand.filter(c => getCardBase(c).type !== '狀態');
+            b.discardPile = b.discardPile.filter(c => getCardBase(c).type !== '狀態');
+            b.exhaustPile.push(...handPurged, ...discPurged);
+            const purgedCount = handPurged.length + discPurged.length;
+            spawnPopup('player-side', `+${v.innov} 創新`, '#FBBF24');
+            logMsg += `，創新 +${v.innov}，並銷毀 ${purgedCount} 張負面狀態牌！`;
+            break;
+          }
+          case 'macro_control':
+            b.debuffs = { nextEnergyMinus: 0, strategyCostPlus: 0, strategyCostPlusThisTurn: 0 };
+            b.enemyAtkReduction = 0.3;
+            if (cardInst.upgraded && def.bonusShieldOnUpgrade) {
+              b.shield += def.bonusShieldOnUpgrade;
+              spawnPopup('player-side', `+${def.bonusShieldOnUpgrade} 穩定`, '#60A5FA');
+            }
+            logMsg += '，清除負面狀態，本回合敵人攻擊力降低 30%！';
+            break;
+          case 'high_speed_rail':
+            dealDamageToEnemy(v.dmg, true);
+            logMsg += `，高速推進造成 ${v.dmg} 點發展！`;
+            break;
+          case 'green_mountains': {
+            b.shield += v.shield;
+            b.innovation += 2;
+            const healed = Math.min(state.maxHp - state.hp, v.heal);
+            state.hp += healed;
+            spawnPopup('player-side', `+${v.shield} 穩定`, '#60A5FA');
+            logMsg += `，獲 ${v.shield} 穩定、+2 創新並回復 ${healed} 國力！`;
+            break;
+          }
+        }
+      }
+
+      // 類型連鎖統計與觸發
+      if (def.type === '發展') {
+        b.attackPlayedThisTurn += 1;
+      }
+      if (def.type === '策略') {
+        b.strategyPlayedThisBattle += 1;
+        if (hasRelic('shenzhen_speed') && !b.firstStrategyUsed) {
+          b.firstStrategyUsed = true;
+          drawCards(2);
+          logMsg += ' [深圳速度：抽2牌]';
+        }
+        if (b.powers.marketEconCount > 0) {
+          b.shield += b.powers.marketEconShield;
+          drawCards(b.powers.marketEconCount);
+          spawnPopup('player-side', `+${b.powers.marketEconShield} 穩定`, '#60A5FA');
+        }
+      }
+
+      // 牌組去向
+      if (def.type === '能力') {
+        // 能力牌留駐戰場，不回棄牌堆
+      } else if (def.exhaust) {
+        b.exhaustPile.push(cardInst);
+      } else {
+        b.discardPile.push(cardInst);
+      }
+
+      setLog(logMsg);
+      hideKnowledge();
+      renderBattleUI();
+      renderTopBar();
+
+      if (b.enemy.hp <= 0) {
+        state.locked = true;
+        setTimeout(() => handleBattleVictory(), 420);
+      }
+    }
+
+    function endPlayerTurn() {
+      if (state.locked || !state.battle) return;
+      state.locked = true;
+      hideKnowledge();
+      const b = state.battle;
+
+      // 檢查手牌中的「核心技術受制」
+      const bottlenecks = b.hand.filter(c => c.id === 'tech_bottleneck');
+      if (bottlenecks.length > 0) {
+        const loss = bottlenecks.length * 3;
+        state.hp = Math.max(0, state.hp - loss);
+        spawnPopup('player-side', `-${loss} (受制)`, '#EF4444');
+        triggerAnim('player-sprite-wrap', 'anim-hit');
+        renderTopBar();
+        if (state.hp <= 0) {
+          setTimeout(() => showReportModal(false), 500);
+          return;
+        }
+      }
+
+      // 檢查遺物「粵港澳大灣區協同」
+      if (hasRelic('gba_synergy') && b.shield > 0 && b.openness > 0) {
+        dealDamageToEnemy(6, false);
+        setLog('遺物《粵港澳大灣區協同》發動！額外造成 6 點發展！');
+        renderBattleUI();
+        if (b.enemy.hp <= 0) {
+          setTimeout(() => handleBattleVictory(), 450);
+          return;
+        }
+      }
+
+      // 手牌全數棄置
+      while (b.hand.length > 0) {
+        b.discardPile.push(b.hand.pop());
+      }
+      renderBattleUI();
+
+      // 執行敵人回合
+      setTimeout(() => executeEnemyTurn(), 450);
+    }
+
+    function getCalculatedEnemyDmg(baseDmg) {
+      const b = state.battle;
+      const raw = baseDmg + b.enemy.atkBonus;
+      return Math.max(0, Math.floor(raw * (1 - b.enemyAtkReduction)));
+    }
+
+    function executeEnemyTurn() {
+      const b = state.battle;
+      if (!b) return;
+      const e = b.enemy;
+      const intent = e.intents[e.intentIndex];
+      let msg = `${e.name} 執行：`;
+
+      // 敵人獲盾或回血或加攻
+      if (intent.shield) {
+        e.shield += intent.shield;
+        spawnPopup('enemy-side', `+${intent.shield} 護盾`, '#60A5FA');
+        msg += `獲得 ${intent.shield} 護盾 `;
+      }
+      if (intent.heal) {
+        const healed = Math.min(e.maxHp - e.hp, intent.heal);
+        e.hp += healed;
+        spawnPopup('enemy-side', `+${healed} HP`, '#4ADE80');
+        msg += `回復 ${healed} HP `;
+      }
+      if (intent.atkBonus) {
+        e.atkBonus += intent.atkBonus;
+        spawnPopup('enemy-side', `攻擊+${intent.atkBonus}`, '#FBBF24');
+        msg += `攻擊力永久 +${intent.atkBonus} `;
+      }
+
+      // 敵人攻擊
+      if (intent.dmg !== undefined) {
+        const hadNoShield = b.shield <= 0;
+        let incoming = getCalculatedEnemyDmg(intent.dmg);
+        triggerAnim('enemy-sprite-wrap', 'anim-lunge-left');
+
+        if (intent.type === 'atk_unshielded' && hadNoShield) {
+          b.innovation -= intent.innovLoss;
+          spawnPopup('player-side', `創新 -${intent.innovLoss}`, '#C084FC');
+          msg += `突破防線使創新 -${intent.innovLoss}！`;
+        }
+
+        let blocked = 0;
+        if (b.shield > 0) {
+          blocked = Math.min(b.shield, incoming);
+          b.shield -= blocked;
+          incoming -= blocked;
+        }
+
+        if (incoming > 0) {
+          state.hp = Math.max(0, state.hp - incoming);
+          triggerAnim('player-sprite-wrap', 'anim-hit');
+          spawnPopup('player-side', `-${incoming}`, '#EF4444');
+        } else if (blocked > 0) {
+          spawnPopup('player-side', `抵擋 ${blocked}`, '#60A5FA');
+        }
+        msg += `造成 ${getCalculatedEnemyDmg(intent.dmg)} 點傷害 `;
+      }
+
+      // 塞狀態或減益
+      if (intent.statusId) {
+        b.discardPile.push(createCardInstance(intent.statusId));
+        msg += `並塞入「${CARDS_DB[intent.statusId].name}」`;
+      }
+      if (intent.energyMinus) {
+        b.debuffs.nextEnergyMinus += intent.energyMinus;
+      }
+      if (intent.strategyPlus) {
+        b.debuffs.strategyCostPlus += intent.strategyPlus;
+      }
+
+      e.intentIndex = (e.intentIndex + 1) % e.intents.length;
+      setLog(msg);
+      renderTopBar();
+      renderBattleUI();
+
+      if (state.hp <= 0) {
+        setTimeout(() => showReportModal(false), 550);
+        return;
+      }
+
+      setTimeout(() => startPlayerTurn(), 480);
+    }
+
+    // =========================================================================
+    // 9. 渲染戰鬥舞台與手牌 UI
+    // =========================================================================
+    function renderBattleUI() {
+      const b = state.battle;
+      if (!b) return;
+      const e = b.enemy;
+
+      document.getElementById('turn-counter').textContent = `第 ${b.turn} 回合`;
+      document.getElementById('energy-text').textContent = `${b.energy}/${b.maxEnergy}`;
+      document.getElementById('draw-count').textContent = b.drawPile.length;
+      document.getElementById('discard-count').textContent = b.discardPile.length;
+      document.getElementById('exhaust-count').textContent = b.exhaustPile.length;
+      document.getElementById('end-turn-btn').disabled = state.locked;
+
+      // 玩家狀態標籤
+      const toggleBadge = (boxId, valId, val, showNegative = false) => {
+        const box = document.getElementById(boxId);
+        if (val > 0 || (showNegative && val !== 0)) {
+          box.classList.remove('hidden');
+          document.getElementById(valId).textContent = val;
+        } else {
+          box.classList.add('hidden');
+        }
+      };
+      toggleBadge('stat-shield', 'val-shield', b.shield);
+      toggleBadge('stat-innov', 'val-innov', b.innovation, true);
+      toggleBadge('stat-open', 'val-open', b.openness);
+
+      const debuffParts = [];
+      if (b.debuffs.nextEnergyMinus > 0) debuffParts.push(`下回行動力-${b.debuffs.nextEnergyMinus}`);
+      if (b.debuffs.strategyCostPlus > 0) debuffParts.push(`下回策略費+${b.debuffs.strategyCostPlus}`);
+      if (b.debuffs.strategyCostPlusThisTurn > 0) debuffParts.push(`本回策略費+${b.debuffs.strategyCostPlusThisTurn}`);
+      const debuffBox = document.getElementById('stat-debuffs');
+      if (debuffParts.length > 0) {
+        debuffBox.classList.remove('hidden');
+        debuffBox.textContent = `⚠️ ${debuffParts.join('｜')}`;
+      } else {
+        debuffBox.classList.add('hidden');
+      }
+
+      // 敵人 UI 與意圖
+      document.getElementById('enemy-name').textContent = e.name;
+      document.getElementById('enemy-tag').textContent = e.tag;
+      const ePct = Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100));
+      document.getElementById('enemy-hp-bar').style.width = `${ePct}%`;
+      document.getElementById('enemy-hp-text').textContent = `${e.hp} / ${e.maxHp}`;
+
+      toggleBadge('enemy-shield-badge', 'enemy-shield-val', e.shield);
+      toggleBadge('enemy-atk-badge', 'enemy-atk-val', e.atkBonus);
+      document.getElementById('enemy-weak-badge').classList.toggle('hidden', b.enemyAtkReduction <= 0);
+
+      const intent = e.intents[e.intentIndex];
+      let intentIcon = '⚔️';
+      let intentText = intent.label;
+      if (intent.dmg !== undefined) {
+        const calcDmg = getCalculatedEnemyDmg(intent.dmg);
+        intentText = intent.label.replace(/\d+(?=\s*傷害)/, calcDmg);
+      } else {
+        intentIcon = '🔥';
+      }
+      document.getElementById('enemy-intent-icon').textContent = intentIcon;
+      document.getElementById('enemy-intent-text').textContent = intentText;
+
+      // 渲染手牌
+      const handEl = document.getElementById('hand-container');
+      handEl.innerHTML = '';
+      b.hand.forEach((cardInst, idx) => {
+        const def = getCardBase(cardInst);
+        const cost = getCardPlayCost(cardInst);
+        const affordable = b.energy >= cost && !state.locked;
+
+        const headerColors = {
+          '發展': 'bg-[#991B1B] text-amber-100',
+          '穩定': 'bg-[#1E40AF] text-blue-100',
+          '策略': 'bg-[#065F46] text-emerald-100',
+          '能力': 'bg-[#92400E] text-amber-100',
+          '狀態': 'bg-[#374151] text-stone-300'
+        };
+
+        const cardDiv = document.createElement('div');
+        cardDiv.className = `game-card ${!affordable ? 'card-disabled' : ''} ${cardInst.upgraded ? 'card-upgraded' : ''}`;
+
+        const costColor = cost < def.cost ? 'text-emerald-300' : cost > def.cost ? 'text-red-300' : 'text-[#1F0E07]';
+        const costBg = cost < def.cost ? 'bg-emerald-800 border-emerald-300' : cost > def.cost ? 'bg-red-800 border-red-300' : 'bg-[#E5B84B] border-white';
+
+        cardDiv.innerHTML = `
+          <div class="flex items-center justify-between px-2 py-1.5 ${headerColors[def.type]} border-b-2 border-[#E5B84B]">
+            <span class="w-6 h-6 ${costBg} border-2 flex items-center justify-center text-xs font-bold ${costColor} shrink-0">${cost}</span>
+            <span class="text-[11px] px-1 bg-black/35 border border-white/25">${def.type}</span>
+          </div>
+          <div class="px-2 pt-1.5 text-center font-bold text-xs sm:text-[13px] text-[#FDE047] leading-tight">
+            ${def.name}${cardInst.upgraded ? '<span class="text-emerald-400"> +3</span>' : ''}
+          </div>
+          <div class="flex-1 px-2 py-1.5 flex items-center justify-center text-center text-[11px] sm:text-xs text-amber-50/95 leading-snug">
+            ${formatCardDesc(cardInst)}
+          </div>
+          <div class="px-1.5 py-1 bg-[#14080B] border-t border-[#7A1C1C] flex items-center justify-between text-[10px] text-amber-200/70">
+            <span>${def.exhaust ? '消耗' : def.type === '能力' ? '持久' : '普通'}</span>
+            <span class="kp-trigger underline cursor-help">📚 知識點</span>
+          </div>
+        `;
+
+        // 懸停顯示公民科知識點
+        cardDiv.addEventListener('mouseenter', () => showKnowledge(cardInst));
+        cardDiv.addEventListener('mouseleave', () => hideKnowledge());
+
+        // 平板長按觸控支援
+        let movedOrLong = false;
+        cardDiv.addEventListener('touchstart', () => {
+          movedOrLong = false;
+          longPressTimer = setTimeout(() => {
+            movedOrLong = true;
+            showKnowledge(cardInst);
+          }, 420);
+        }, { passive: true });
+        cardDiv.addEventListener('touchend', () => {
+          clearTimeout(longPressTimer);
+        });
+
+        cardDiv.addEventListener('click', (ev) => {
+          if (ev.target.classList.contains('kp-trigger')) {
+            ev.stopPropagation();
+            showKnowledge(cardInst);
+            return;
+          }
+          if (movedOrLong) return;
+          playCard(idx);
+        });
+
+        handEl.appendChild(cardDiv);
+      });
+    }
+
+    // =========================================================================
+    // 10. 勝利獎勵、事件、營地、牌組檢視與結算報告彈窗
+    // =========================================================================
+    function openModal(html) {
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+      box.innerHTML = html;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function handleBattleVictory() {
+      state.stats.battlesWon++;
+      const node = state.battle.node;
+      state.battle = null;
+
+      // 最終 Boss 通關
+      if (node.idx === 10) {
+        showReportModal(true);
+        return;
+      }
+
+      let extraNote = '';
+      if (node.idx === 6) {
+        const old = state.hp;
+        state.hp = Math.min(state.maxHp, state.hp + 20);
+        extraNote = `<div class="bg-emerald-950 border-2 border-emerald-400 p-2 text-xs sm:text-sm text-emerald-200 mb-3">
+          🎉 突破第一層 Boss！進入新時代征程，回復 ${state.hp - old} 點國力（現為 ${state.hp}/${state.maxHp}）！
+        </div>`;
+      }
+
+      renderTopBar();
+
+      // 精英戰與層級 Boss 先選遺物再選政策卡
+      if (node.type === 'elite' || node.type === 'boss') {
+        showRelicChoiceModal(extraNote, () => showCardRewardModal());
+      } else {
+        showCardRewardModal(extraNote);
+      }
+    }
+
+    function showRelicChoiceModal(extraNote, onDone) {
+      const pool = getUnownedRelics();
+      if (pool.length === 0) {
+        state.hp = Math.min(state.maxHp, state.hp + 10);
+        renderTopBar();
+        openModal(`
+          <h2 class="text-xl text-[#FDE047] font-bold mb-3">🏆 勝利嘉獎</h2>
+          ${extraNote}
+          <p class="text-sm text-amber-100 mb-4">你已集齊全部 4 件改革遺物，轉化為回復 10 點國力！</p>
+          <button id="relic-continue-btn" class="pixel-btn pixel-btn-gold px-5 py-2 font-bold">繼續選擇政策卡 ➔</button>
+        `);
+        document.getElementById('relic-continue-btn').onclick = onDone;
+        return;
+      }
+
+      const choices = shuffle(pool).slice(0, 3);
+      openModal(`
+        <h2 class="text-xl text-[#FDE047] font-bold mb-1">🏛️ 改革成果「遺物」三選一</h2>
+        <p class="text-xs text-amber-200/80 mb-3">戰勝強敵！請選擇 1 件象徵時代成就的遺物：</p>
+        ${extraNote}
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4" id="relic-choices"></div>
+      `);
+
+      const grid = document.getElementById('relic-choices');
+      choices.forEach(rid => {
+        const r = RELICS_DB[rid];
+        const btn = document.createElement('button');
+        btn.className = 'bg-[#1D0B0F] border-2 border-[#E5B84B] hover:bg-[#3A141C] p-3 flex flex-col items-center text-center gap-2 transition cursor-pointer';
+        btn.innerHTML = `
+          <canvas></canvas>
+          <div class="text-sm font-bold text-[#FDE047]">${r.name}</div>
+          <div class="text-xs text-amber-100/90 leading-relaxed">${r.desc}</div>
+        `;
+        drawPixelArt(btn.querySelector('canvas'), SPRITES[r.sprite].matrix, SPRITES[r.sprite].palette, 6);
+
+        btn.onclick = () => {
+          state.relics.push(rid);
+          renderTopBar();
+          onDone();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function showCardRewardModal(extraNote = '', poolIds = POLICY_POOL_IDS, titleText = '📜 政策獎勵三選一', onPicked = null) {
+      const picks = shuffle(poolIds).slice(0, 3);
+      openModal(`
+        <h2 class="text-xl text-[#FDE047] font-bold mb-1">${titleText}</h2>
+        <p class="text-xs text-amber-200/80 mb-3">選擇 1 張政策卡加入你的改革牌組（附公民科知識點）：</p>
+        ${extraNote}
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4" id="card-reward-grid"></div>
+        <div class="text-right">
+          <button id="skip-reward-btn" class="pixel-btn px-4 py-1.5 text-xs">跳過獎勵，直接前進 ➔</button>
+        </div>
+      `);
+
+      const grid = document.getElementById('card-reward-grid');
+      picks.forEach(cid => {
+        const inst = createCardInstance(cid);
+        const def = CARDS_DB[cid];
+        const cardBtn = document.createElement('div');
+        cardBtn.className = 'bg-[#1D0B0F] border-2 border-[#E5B84B] hover:border-white hover:bg-[#36121A] p-3 flex flex-col justify-between gap-2 cursor-pointer transition';
+        cardBtn.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="bg-[#E5B84B] text-[#1A0A0D] px-1.5 font-bold">${def.cost} 費</span>
+              <span class="bg-[#7A1C1C] text-amber-100 px-1.5 border border-[#E5B84B]/50">${def.type}</span>
+            </div>
+            <div class="text-sm font-bold text-[#FDE047] mb-1">${def.name}</div>
+            <div class="text-xs text-white leading-relaxed">${formatCardDesc(inst)}</div>
+          </div>
+          <div class="bg-[#FBF5E6] text-[#2B1810] border border-[#7A1C1C] p-2 text-[11px] leading-snug">
+            <b>📚 知識點：</b>${def.kp}
+          </div>
+        `;
+        cardBtn.onclick = () => {
+          state.deck.push(inst);
+          renderTopBar();
+          if (onPicked) onPicked(def.name);
+          else advanceNode();
+        };
+        grid.appendChild(cardBtn);
+      });
+
+      document.getElementById('skip-reward-btn').onclick = () => {
+        if (onPicked) onPicked(null);
+        else advanceNode();
+      };
+    }
+
+    // 歷史事件彈窗
+    function showEventModal(ev) {
+      openModal(`
+        <div class="flex items-center gap-2 text-xs text-[#FDE047] mb-1">
+          <span class="bg-[#7A1C1C] border border-[#E5B84B] px-2 py-0.5">⏳ 歷史事件</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl text-[#FDE047] font-bold mb-3">${ev.title}</h2>
+        <div class="pixel-box-parchment p-3.5 text-sm leading-relaxed mb-4">
+          ${ev.story}
+        </div>
+        <div id="event-options" class="flex flex-col gap-3"></div>
+      `);
+
+      const optWrap = document.getElementById('event-options');
+      ev.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'text-left bg-[#1E0C10] border-2 border-[#E5B84B] hover:bg-[#3A151D] p-3 transition cursor-pointer';
+        btn.innerHTML = `
+          <div class="text-sm sm:text-base font-bold text-[#FDE047]">${opt.label}</div>
+          <div class="text-xs text-amber-100/90 mt-1">${opt.effectText}</div>
+        `;
+        btn.onclick = () => {
+          if (opt.specialPickOpenAndRemove) {
+            // 事件2選項B：先選開放卡，再移除1張社會穩定基石
+            showCardRewardModal(
+              '<div class="text-xs text-emerald-300 mb-2">請先從 3 張對外開放卡選 1 張，隨後移除 1 張《社會穩定基石》：</div>',
+              OPEN_ARCHETYPE_IDS,
+              '🌐 循序漸進・對外開放選卡',
+              (pickedName) => {
+                const idx = state.deck.findIndex(c => c.id === 'social_stability');
+                let rmText = '牌組中已無《社會穩定基石》可移除';
+                if (idx !== -1) {
+                  state.deck.splice(idx, 1);
+                  rmText = '已移除 1 張《社會穩定基石》';
+                }
+                renderTopBar();
+                const res = `${pickedName ? `加入《${pickedName}》` : '跳過選卡'}，${rmText}。`;
+                showEventEcho(ev.title, res, opt.echo);
+              }
+            );
+          } else {
+            const resultMsg = opt.action();
+            renderTopBar();
+            showEventEcho(ev.title, resultMsg, opt.echo);
+          }
+        };
+        optWrap.appendChild(btn);
+      });
+    }
+
+    function showEventEcho(title, resultMsg, echoText) {
+      openModal(`
+        <h2 class="text-xl text-[#FDE047] font-bold mb-2">${title}</h2>
+        <div class="bg-emerald-950/90 border-2 border-emerald-400 p-3 text-sm text-emerald-100 mb-4">
+          ✅ ${resultMsg}
+        </div>
+        <div class="pixel-box-parchment p-4 text-sm leading-relaxed mb-5">
+          <div class="font-bold text-[#7A1C1C] mb-1">📖 歷史回響</div>
+          ${echoText}
+        </div>
+        <div class="text-right">
+          <button onclick="advanceNode()" class="pixel-btn pixel-btn-gold px-5 py-2 font-bold">繼續改革征程 ➔</button>
+        </div>
+      `);
+    }
+
+    // 休息營地
+    function showCampModal() {
+      openModal(`
+        <h2 class="text-xl sm:text-2xl text-[#FDE047] font-bold mb-2">🏕️ 休息營地：總結改革經驗</h2>
+        <p class="text-sm text-amber-100 mb-4">經歷了第一階段的探索與考驗，整頓隊伍、總結經驗，準備迎接下一場硬仗：</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button id="camp-heal" class="bg-[#1C0B0F] border-2 border-emerald-400 hover:bg-emerald-950/60 p-4 text-left cursor-pointer">
+            <div class="text-lg font-bold text-emerald-300">❤️ 休養生息</div>
+            <div class="text-xs text-amber-100 mt-1">回復 25 點國力（目前 ${state.hp}/${state.maxHp}）</div>
+          </button>
+          <button id="camp-upgrade" class="bg-[#1C0B0F] border-2 border-[#E5B84B] hover:bg-[#3A151D] p-4 text-left cursor-pointer">
+            <div class="text-lg font-bold text-[#FDE047]">🔨 深化政策（升級卡牌）</div>
+            <div class="text-xs text-amber-100 mt-1">選擇牌組中 1 張卡牌，使其核心效果 +3</div>
+          </button>
+        </div>
+      `);
+
+      document.getElementById('camp-heal').onclick = () => {
+        const old = state.hp;
+        state.hp = Math.min(state.maxHp, state.hp + 25);
+        renderTopBar();
+        showEventEcho('🏕️ 總結改革經驗', `休養生息後，國力回復了 ${state.hp - old} 點！`, '改革需要張弛有度，及時總結經驗能讓後續政策推行更加行穩致遠。');
+      };
+
+      document.getElementById('camp-upgrade').onclick = () => showUpgradeCardPicker();
+    }
+
+    function showUpgradeCardPicker() {
+      const upgradable = state.deck.filter(c => !c.upgraded && !CARDS_DB[c.id].unupgradable);
+      if (upgradable.length === 0) {
+        state.hp = Math.min(state.maxHp, state.hp + 25);
+        renderTopBar();
+        showEventEcho('🏕️ 總結改革經驗', '所有可升級卡牌均已強化，改為回復 25 點國力！', '政策體系已趨成熟，保持充沛國力迎戰後續挑戰。');
+        return;
+      }
+
+      openModal(`
+        <h2 class="text-xl text-[#FDE047] font-bold mb-2">🔨 選擇 1 張卡牌升級（效果 +3）</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[60vh] overflow-y-auto pixel-scroll mb-4" id="upgrade-list"></div>
+        <button onclick="showCampModal()" class="pixel-btn px-4 py-1.5 text-xs">⬅ 返回營地選項</button>
+      `);
+
+      const list = document.getElementById('upgrade-list');
+      upgradable.forEach(c => {
+        const def = CARDS_DB[c.id];
+        const previewUp = { ...c, upgraded: true };
+        const item = document.createElement('button');
+        item.className = 'bg-[#1D0B0F] border-2 border-[#E5B84B] hover:border-emerald-400 p-2.5 text-left cursor-pointer';
+        item.innerHTML = `
+          <div class="text-sm font-bold text-[#FDE047]">${def.name} <span class="text-emerald-400">➔ +3</span></div>
+          <div class="text-xs text-stone-300 mt-1">升級後：${formatCardDesc(previewUp)}</div>
+        `;
+        item.onclick = () => {
+          c.upgraded = true;
+          showEventEcho('🔨 政策深化成功', `已將《${def.name}》升級為《${def.name}+3》！`, '不斷完善制度設計與執行效能，是中國改革開放持續釋放紅利的關鍵。');
+        };
+        list.appendChild(item);
+      });
+    }
+
+    // 查看牌組 / 牌堆 / 指南
+    function openDeckModal() {
+      renderCardsListModal(`📜 當前改革牌組（共 ${state.deck.length} 張）`, state.deck);
+    }
+
+    function openPileModal(pileType) {
+      if (!state.battle) return;
+      const pile = pileType === 'draw' ? state.battle.drawPile : state.battle.discardPile;
+      const title = pileType === 'draw' ? `📥 抽牌堆（${pile.length} 張，順序已隨機）` : `📤 棄牌堆（${pile.length} 張）`;
+      renderCardsListModal(title, pileType === 'draw' ? shuffle(pile) : pile);
+    }
+
+    function renderCardsListModal(title, cards) {
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-lg sm:text-xl text-[#FDE047] font-bold">${title}</h2>
+          <button onclick="closeModal()" class="pixel-btn px-3 py-1 text-xs">關閉 ✕</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-[68vh] overflow-y-auto pixel-scroll">
+          ${cards.length === 0 ? '<p class="text-sm text-stone-400">目前沒有卡牌</p>' : cards.map(c => {
+            const def = CARDS_DB[c.id];
+            return `
+              <div class="bg-[#1B0B10] border border-[#E5B84B] p-2.5 text-xs">
+                <div class="flex justify-between mb-1">
+                  <b class="text-[#FDE047]">${def.name}${c.upgraded ? ' +3' : ''}</b>
+                  <span class="bg-[#7A1C1C] px-1.5 text-amber-100">${def.cost}費｜${def.type}</span>
+                </div>
+                <p class="text-amber-50 mb-1.5">${formatCardDesc(c)}</p>
+                <p class="text-[11px] text-amber-200/75 border-t border-stone-700 pt-1">📚 ${def.kp}</p>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `);
+    }
+
+    function openGuideModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xl text-[#FDE047] font-bold">📖 遊戲機制與公民科指南</h2>
+          <button onclick="closeModal()" class="pixel-btn px-3 py-1 text-xs">關閉 ✕</button>
+        </div>
+        <div class="space-y-3 text-xs sm:text-sm text-amber-50 leading-relaxed">
+          <div class="bg-[#1B0B10] border border-[#E5B84B] p-3">
+            <b class="text-[#FDE047]">四大戰鬥屬性：</b>
+            <ul class="list-disc pl-5 mt-1 space-y-1">
+              <li><b>發展（攻擊）</b>：對敵人造成傷害，受「創新」數值永久加成。</li>
+              <li><b>穩定（護盾）</b>：抵擋敵人攻擊，在下次自己回合開始時清零。</li>
+              <li><b>創新（力量）</b>：本場戰鬥中（或事件永久）提升所有「發展」牌傷害。</li>
+              <li><b>開放度</b>：累積層數可強化《沿海開放城市聯動》與《一帶一路》等連鎖卡。</li>
+            </ul>
+          </div>
+          <div class="bg-[#1B0B10] border border-[#E5B84B] p-3">
+            <b class="text-[#FDE047]">操作提示：</b>
+            點擊手牌即可出牌；滑鼠<b>懸停</b>或平板<b>長按 / 點擊右下「知識點」</b>即可彈出公民科核心考點解釋。
+          </div>
+        </div>
+      `);
+    }
+
+    function showStartScreen() {
+      openModal(`
+        <div class="text-center space-y-4">
+          <div class="inline-block bg-[#7A1C1C] border-2 border-[#E5B84B] px-3 py-1 text-xs text-[#FDE047]">
+            香港高中公民與社會發展科・互動溫習遊戲
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-[#FDE047] tracking-wider">
+            🚩 改革開放之路：1978–新時代
+          </h1>
+          <div class="pixel-box-parchment p-4 text-left text-xs sm:text-sm leading-relaxed">
+            <p class="mb-2">你將化身<b>「改革先鋒領航員」</b>，從 1978 年十一屆三中全會起步，經歷小崗村契約、經濟特區、南方談話、加入 WTO 等歷史節點，運用<b>「發展、穩定、創新、開放度」</b>四大策略，突破重重瓶頸！</p>
+            <p class="text-[#7A1C1C] font-bold">💡 小貼士：懸停或長按每張政策卡，都能即時查看對應的「公民科知識點」！</p>
+          </div>
+          <button onclick="startRunFromIntro()" class="pixel-btn pixel-btn-gold px-8 py-3 text-base sm:text-lg font-bold">
+            ▶ 開始改革征程（第 1 層）
+          </button>
+        </div>
+      `);
+    }
+
+    function startRunFromIntro() {
+      closeModal();
+      enterCurrentNode();
+    }
+
+    function confirmRestart() {
+      openModal(`
+        <h2 class="text-lg text-[#FDE047] font-bold mb-2">🔄 重新開始新征程？</h2>
+        <p class="text-sm text-amber-100 mb-4">確定要放棄當前進度並重新開始嗎？</p>
+        <div class="flex justify-end gap-3">
+          <button onclick="closeModal()" class="pixel-btn px-4 py-1.5 text-sm">取消</button>
+          <button onclick="initNewRun()" class="pixel-btn pixel-btn-gold px-4 py-1.5 text-sm font-bold">確定重開</button>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 11. 結算獎狀「公民科學習報告」
+    // =========================================================================
+    function analyzeArchetype() {
+      const counts = { open: 0, innov: 0, stable: 0 };
+      const starterIds = new Set(['truth_practice', 'social_stability', 'cross_river', 'emancipate_mind']);
+      state.deck.forEach(c => {
+        if (starterIds.has(c.id)) return;
+        const arch = CARDS_DB[c.id].archetype;
+        if (arch && counts[arch] !== undefined) counts[arch]++;
+      });
+      if (state.baseInnovation > 0) counts.innov++;
+
+      if (counts.open > 0 && counts.open >= counts.innov && counts.open >= counts.stable) {
+        return {
+          title: '對外開放先鋒',
+          badge: '🌐 聯通世界・高水平開放',
+          summary: [
+            '核心脈絡：由 1980 年設立四大經濟特區作「窗口」，至 1984 年開放 14 個沿海城市，形成「點—線—面」全方位開放格局。',
+            '重大里程碑：2001 年加入世界貿易組織（WTO），深度融入全球經濟體系並成為「世界工廠」；2013 年提出「一帶一路」倡議，推動「引進來」與「走出去」並重。',
+            '香港角色：發揮「一國兩制」優勢，擔當內地與國際市場之間的「超級聯繫人」與「超級增值人」。'
+          ]
+        };
+      }
+      if (counts.innov >= counts.stable) {
+        return {
+          title: '科教創新領航員',
+          badge: '💡 思想解放・創新驅動',
+          summary: [
+            '思想破冰：1978 年真理標準大討論與十一屆三中全會確立「解放思想、實事求是」，將工作重心轉移至經濟建設。',
+            '人才與科技：1977 年恢復高考奠定人才基礎；1995 年提出「科教興國戰略」，把科學技術視為第一生產力。',
+            '體制革新：1992 年南方談話破除姓「資」姓「社」束縛，中共十四大明確建立社會主義市場經濟體制，應對核心技術瓶頸並邁向高質量發展。'
+          ]
+        };
+      }
+      return {
+        title: '穩健改革踐行者',
+        badge: '🛡️ 穩中求進・以民為本',
+        summary: [
+          '改革策略：堅持「穩定壓倒一切」與「摸著石頭過河」的漸進式探索（先試點、後推廣），平衡改革、發展與穩定的關係。',
+          '農村與民生：1978 年安徽小崗村推行家庭聯產承包責任制，極大激發農民積極性；新時代更透過「精準扶貧」在 2020 年底全面建成小康社會。',
+          '宏觀治理與可持續發展：運用宏觀調控防範金融與通脹風險，並秉持「綠水青山就是金山銀山」推動生態文明建設。'
+        ]
+      };
+    }
+
+    function showReportModal(isVictory) {
+      const arch = analyzeArchetype();
+      const clearedNodes = isVictory ? 10 : state.nodeIndex;
+      const relicNames = state.relics.length > 0
+        ? state.relics.map(id => `《${RELICS_DB[id].name}》`).join('、')
+        : '無';
+
+      openModal(`
+        <div class="pixel-box-parchment p-4 sm:p-6">
+          <div class="text-center border-b-4 border-double border-[#7A1C1C] pb-3 mb-4">
+            <div class="text-xs font-bold tracking-widest text-[#7A1C1C]">HONG KONG CITIZENSHIP & SOCIAL DEVELOPMENT</div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-[#7A1C1C] mt-1">
+              ${isVictory ? '🏆 改革開放學習結算獎狀' : '📜 改革開放階段總結報告'}
+            </h2>
+            <div class="mt-2 inline-block bg-[#7A1C1C] text-[#FDE047] px-3 py-1 text-sm font-bold">
+              ${isVictory ? '榮譽稱號：' : '探索流派：'}${arch.title}（${arch.badge}）
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center mb-4 text-xs">
+            <div class="bg-[#F3E7CC] border-2 border-[#7A1C1C] p-2">
+              <div class="text-[#7A1C1C]">推進節點</div>
+              <div class="text-lg font-bold">${clearedNodes} / 10</div>
+            </div>
+            <div class="bg-[#F3E7CC] border-2 border-[#7A1C1C] p-2">
+              <div class="text-[#7A1C1C]">擊敗挑戰</div>
+              <div class="text-lg font-bold">${state.stats.battlesWon} 場</div>
+            </div>
+            <div class="bg-[#F3E7CC] border-2 border-[#7A1C1C] p-2">
+              <div class="text-[#7A1C1C]">打出政策卡</div>
+              <div class="text-lg font-bold">${state.stats.cardsPlayed} 張</div>
+            </div>
+            <div class="bg-[#F3E7CC] border-2 border-[#7A1C1C] p-2">
+              <div class="text-[#7A1C1C]">最高單次發展</div>
+              <div class="text-lg font-bold">${state.stats.maxSingleHit} 點</div>
+            </div>
+          </div>
+
+          <div class="text-xs mb-4 bg-white/70 border border-[#7A1C1C]/40 p-2.5">
+            <b>獲得遺物：</b>${relicNames}　｜　<b>最終牌組：</b>${state.deck.length} 張　｜　<b>剩餘國力：</b>${state.hp}/${state.maxHp}
+          </div>
+
+          <div class="bg-[#FFFBEB] border-2 border-[#7A1C1C] p-3.5 mb-4">
+            <h3 class="text-sm sm:text-base font-bold text-[#7A1C1C] mb-2">
+              🎓 香港公民科核心考點總結（課題：改革開放的方向、策略與結果）
+            </h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm leading-relaxed">
+              ${arch.summary.map(line => `<li>${line}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-[#7A1C1C]/80">💡 建議截圖保存此卡片，於公民科課堂向老師匯報學習成果。</span>
+            <button onclick="initNewRun()" class="pixel-btn pixel-btn-gold px-6 py-2.5 text-sm font-bold">
+              🔄 再戰一局（探索其他流派）
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    // 啟動遊戲
+    window.addEventListener('DOMContentLoaded', () => {
+      initNewRun();
+    });
+  </script>
+</body>
+</html>
